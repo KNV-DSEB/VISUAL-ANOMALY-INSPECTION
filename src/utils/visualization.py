@@ -124,6 +124,7 @@ def plot_cost_tradeoff_curve(
     cost_df: pd.DataFrame,
     output_path: str | Path,
     title: str = "False-Alarm Rate & Expected Cost vs. Validation Percentile",
+    prevalence_rates: Sequence[float] | None = None,
 ) -> Path:
     """Plot FPR, Recall, and Expected Cost across validation percentiles (for I-01)."""
     out = Path(output_path)
@@ -133,25 +134,56 @@ def plot_cost_tradeoff_curve(
     ax1.plot(cost_df["percentile"], cost_df["fpr"], marker="o", label="False Positive Rate (FPR)")
     ax1.plot(cost_df["percentile"], cost_df["recall"], marker="s", label="Defect Recall (TPR)")
     ax1.plot(cost_df["percentile"], cost_df["f1"], marker="^", label="F1 Score")
-    ax1.set_xlabel("Validation Normal Percentile Threshold")
-    ax1.set_ylabel("Rate / Score")
-    ax1.set_title("Operating Point Trade-off")
+    ax1.set_xlabel("Validation Normal Percentile Threshold", fontsize=11)
+    ax1.set_ylabel("Rate / Score", fontsize=11)
+    ax1.set_title("Operating Point Trade-off", fontsize=12, fontweight="bold")
+    ax1.tick_params(labelsize=10)
     ax1.grid(True, alpha=0.3)
-    ax1.legend()
+    ax1.legend(fontsize=9.5)
 
-    cost_cols = [c for c in cost_df.columns if c.startswith("cost_ratio_")]
-    for col in cost_cols:
-        ratio_label = col.replace("cost_ratio_", "Cost (C_FN / C_FP = ") + ")"
-        ax2.plot(cost_df["percentile"], cost_df[col], marker="o", label=ratio_label)
-    ax2.set_xlabel("Validation Normal Percentile Threshold")
-    ax2.set_ylabel("Normalized Expected Cost per Image")
-    ax2.set_title("Asymmetric False-Alarm vs. Missed-Defect Cost")
+    if prevalence_rates:
+        if "cost_ratio_1" in cost_df.columns:
+            ax2.plot(
+                cost_df["percentile"],
+                cost_df["cost_ratio_1"],
+                marker="o",
+                label=r"Test $\pi\approx 69\%$ ($r=1$)",
+            )
+        if "cost_ratio_5" in cost_df.columns:
+            ax2.plot(
+                cost_df["percentile"],
+                cost_df["cost_ratio_5"],
+                marker="s",
+                label=r"Test $\pi\approx 69\%$ ($r=5$)",
+            )
+        for pi in prevalence_rates:
+            pi_f = float(pi)
+            exp_cost = (1.0 - pi_f) * cost_df["fpr"] + pi_f * 10.0 * (1.0 - cost_df["recall"])
+            pi_pct = int(round(pi_f * 100)) if abs(pi_f * 100 - round(pi_f * 100)) < 1e-6 else pi_f * 100
+            ax2.plot(
+                cost_df["percentile"],
+                exp_cost,
+                marker="^",
+                linestyle="--",
+                label=rf"Factory $\pi={pi_pct}\%$ ($r=10$)",
+            )
+        ax2.set_ylim(0.0, max(1.05, float(cost_df.get("cost_ratio_5", pd.Series([0.5])).max()) * 1.08))
+    else:
+        cost_cols = [c for c in cost_df.columns if c.startswith("cost_ratio_")]
+        for col in cost_cols:
+            ratio_str = col.replace("cost_ratio_", "")
+            ratio_label = rf"Cost ($C_{{\mathrm{{FN}}}}/C_{{\mathrm{{FP}}}} = {ratio_str}$)"
+            ax2.plot(cost_df["percentile"], cost_df[col], marker="o", label=ratio_label)
+
+    ax2.set_xlabel("Validation Normal Percentile Threshold", fontsize=11)
+    ax2.set_ylabel("Normalized Expected Cost per Image", fontsize=11)
+    ax2.set_title("Prevalence- & Penalty-Aware Expected Cost", fontsize=12, fontweight="bold")
+    ax2.tick_params(labelsize=10)
     ax2.grid(True, alpha=0.3)
-    if cost_cols:
-        ax2.legend()
+    ax2.legend(fontsize=9.0, loc="upper left")
 
-    fig.suptitle(title, fontsize=11, fontweight="bold")
+    fig.suptitle(title, fontsize=12, fontweight="bold")
     fig.tight_layout()
-    fig.savefig(out, dpi=150, bbox_inches="tight")
+    fig.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)
     return out

@@ -93,41 +93,47 @@ def plot_fewshot_category_degradation(
             color=palette.get(str(cat), "#334155"),
             label=str(cat),
         )
-    ax1.set_title("PatchCore Few-Shot Degradation by Category")
-    ax1.set_xlabel("Normal Training Samples per Category (N)")
-    ax1.set_ylabel("Test Image AUROC")
+    ax1.set_title("PatchCore Few-Shot Degradation by Category", fontsize=12, fontweight="bold")
+    ax1.set_xlabel("Normal Training Samples per Category (N)", fontsize=11)
+    ax1.set_ylabel("Test Image AUROC", fontsize=11)
     ax1.set_ylim(0.50, 1.03)
+    ax1.tick_params(labelsize=10)
     ax1.grid(True, alpha=0.3)
-    ax1.legend(loc="lower right", fontsize=8.5)
+    ax1.legend(loc="lower right", fontsize=9.5)
 
     # Panel B: Effective Rank / Mean k-NN Radius vs Few-Shot AUROC Drop (Full -> N=10)
     x_vals = div_df["mean_knn_radius"].to_numpy()
     y_vals = div_df["patchcore_auroc_drop_full_to_10"].to_numpy()
+    label_offsets = {
+        "bottle": (-22, 12),
+        "leather": (-10, -18),
+        "carpet": (10, 10),
+        "screw": (10, -4),
+        "transistor": (-92, 12),
+    }
     for _, row in div_df.iterrows():
-        c = palette.get(str(row["category"]), "#334155")
+        cat_name = str(row["category"])
+        c = palette.get(cat_name, "#334155")
         ax2.scatter(row["mean_knn_radius"], row["patchcore_auroc_drop_full_to_10"], s=95, color=c, zorder=3)
+        offset = label_offsets.get(cat_name, (6, 4))
         ax2.annotate(
-            f"{row['category']} (eff_rank={row['effective_rank']:.0f})",
+            f"{cat_name} ($r_{{\\mathrm{{eff}}}}={row['effective_rank']:.0f}$)",
             (row["mean_knn_radius"], row["patchcore_auroc_drop_full_to_10"]),
             textcoords="offset points",
-            xytext=(6, 4),
-            fontsize=8.2,
+            xytext=offset,
+            fontsize=9.5,
             color="#0F172A",
         )
-    ax2.set_title("Memory-Bank Coverage Radius vs. Few-Shot AUROC Drop")
-    ax2.set_xlabel("Mean Coreset 5-NN Radius (Patch Diversity)")
-    ax2.set_ylabel("Image AUROC Drop (Full → N=10)")
-    ax2.set_xlim(min(x_vals) * 0.90, max(x_vals) * 1.22)
-    ax2.set_ylim(-0.02, max(y_vals) * 1.18)
+    ax2.set_title("Memory-Bank Coverage Radius vs. Few-Shot AUROC Drop", fontsize=12, fontweight="bold")
+    ax2.set_xlabel("Mean Coreset 5-NN Radius (Patch Diversity)", fontsize=11)
+    ax2.set_ylabel("Image AUROC Drop (Full → N=10)", fontsize=11)
+    ax2.set_xlim(min(x_vals) * 0.94, max(x_vals) * 1.08)
+    ax2.set_ylim(-0.045, max(y_vals) * 1.15)
+    ax2.tick_params(labelsize=10)
     ax2.grid(True, alpha=0.3)
 
-    fig.suptitle(
-        "Few-Shot Sensitivity Analysis: Reference Diversity vs. Patch Count",
-        fontsize=11,
-        fontweight="bold",
-    )
     fig.tight_layout()
-    fig.savefig(out, dpi=150, bbox_inches="tight")
+    fig.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)
     return out
 

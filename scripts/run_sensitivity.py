@@ -22,6 +22,14 @@ from src.evaluation import (
 from src.utils import ensure_dir, load_yaml, plot_cost_tradeoff_curve, resolve_path
 
 
+METHOD_DISPLAY_NAMES = {
+    "autoencoder": "CAE",
+    "one_class": "OC-SVM",
+    "patchcore": "PatchCore",
+    "patchcore_refined": "PatchCore-R",
+}
+
+
 def plot_sensitivity_curve(sens_df: pd.DataFrame, output_path: Path) -> Path:
     """Plot mean Image AUROC and Pixel PRO vs. number of normal training samples."""
     out = Path(output_path)
@@ -31,25 +39,29 @@ def plot_sensitivity_curve(sens_df: pd.DataFrame, output_path: Path) -> Path:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
     for method, grp in mean_df.groupby("method", sort=True):
         grp = grp.sort_values("n_normal_sort")
-        ax1.plot(grp["sample_label"], grp["image_auroc"], marker="o", linewidth=2, label=method)
+        display_name = METHOD_DISPLAY_NAMES.get(str(method), str(method))
+        ax1.plot(grp["sample_label"], grp["image_auroc"], marker="o", linewidth=2, label=display_name)
         if grp["pixel_pro"].notna().any():
-            ax2.plot(grp["sample_label"], grp["pixel_pro"], marker="s", linewidth=2, label=method)
+            ax2.plot(grp["sample_label"], grp["pixel_pro"], marker="s", linewidth=2, label=display_name)
 
-    ax1.set_title("Image-Level AUROC vs. #Normal Training Samples")
-    ax1.set_xlabel("Normal Training Samples per Category")
-    ax1.set_ylabel("Mean Image AUROC")
+    ax1.set_title("Image-Level AUROC vs. #Normal Training Samples", fontsize=12, fontweight="bold")
+    ax1.set_xlabel("Normal Training Samples per Category", fontsize=11)
+    ax1.set_ylabel("Mean Image AUROC", fontsize=11)
+    ax1.set_ylim(0.58, 1.01)
+    ax1.tick_params(labelsize=10)
     ax1.grid(True, alpha=0.3)
-    ax1.legend()
+    ax1.legend(loc="center right", bbox_to_anchor=(0.98, 0.37), fontsize=9.5)
 
-    ax2.set_title("Pixel-Level PRO vs. #Normal Training Samples")
-    ax2.set_xlabel("Normal Training Samples per Category")
-    ax2.set_ylabel("Mean Pixel PRO")
+    ax2.set_title("Pixel-Level PRO vs. #Normal Training Samples", fontsize=12, fontweight="bold")
+    ax2.set_xlabel("Normal Training Samples per Category", fontsize=11)
+    ax2.set_ylabel("Mean Pixel PRO", fontsize=11)
+    ax2.tick_params(labelsize=10)
     ax2.grid(True, alpha=0.3)
-    ax2.legend()
+    ax2.legend(fontsize=9.5)
 
-    fig.suptitle("Sensitivity to Normal Training Sample Count (I-01)", fontsize=11, fontweight="bold")
+    fig.suptitle("Few-Shot Sensitivity Across Unsupervised Paradigms", fontsize=12, fontweight="bold")
     fig.tight_layout()
-    fig.savefig(out, dpi=150, bbox_inches="tight")
+    fig.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)
     return out
 
@@ -99,10 +111,12 @@ def run_cost_analysis_on_saved_bundles(
         all_cost_rows.append(run_cost_df)
 
         fig_path = results_dir / "figures" / f"false_alarm_cost_{r_name}.png"
+        display_run = METHOD_DISPLAY_NAMES.get(r_name, r_name)
         plot_cost_tradeoff_curve(
             mean_cost,
             fig_path,
-            title=f"False-Alarm Rate & Expected Cost Trade-off ({r_name})",
+            title=f"False-Alarm Rate & Expected Cost Trade-off ({display_run})",
+            prevalence_rates=(0.01, 0.05),
         )
 
     out_df = pd.concat(all_cost_rows, ignore_index=True) if all_cost_rows else pd.DataFrame()

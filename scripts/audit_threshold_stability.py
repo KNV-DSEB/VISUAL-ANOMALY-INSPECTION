@@ -21,6 +21,14 @@ from src.evaluation import (
 from src.utils import ensure_dir, resolve_path
 
 
+DISPLAY_NAMES = {
+    "autoencoder": "CAE",
+    "one_class": "OC-SVM",
+    "patchcore": "PatchCore",
+    "patchcore_refined": "PatchCore-R",
+}
+
+
 def plot_threshold_stability(
     boot_df: pd.DataFrame,
     comp_df: pd.DataFrame,
@@ -57,16 +65,18 @@ def plot_threshold_stability(
         ax1.bar(x + 1.5 * w, fpr95, width=w, yerr=fpr95_err, capsize=2.5, label="FPR (P95)", color="#FCA5A5")
         ax1.set_xticks(x)
         ax1.set_xticklabels(cats)
-        ax1.set_ylim(0.0, 1.12)
-        ax1.set_ylabel("Rate (with 95% Val Bootstrap CI)")
-        ax1.set_title("PatchCore: P90 vs P95 Recall & FPR by Category")
+        ax1.set_ylim(0.0, 1.26)
+        ax1.set_ylabel("Rate (with 95% Val Bootstrap CI)", fontsize=11)
+        ax1.set_title("PatchCore: P90 vs P95 Recall & FPR by Category", fontsize=12, fontweight="bold")
+        ax1.tick_params(labelsize=10)
         ax1.grid(axis="y", alpha=0.3)
-        ax1.legend(fontsize=7.5, ncol=2)
+        ax1.legend(fontsize=9.0, ncol=2, loc="upper right")
 
     # Panel B: Mean P90 vs P95 Recall & FPR across all evaluated runs
     mean_comp = comp_df[comp_df["category"] == "mean"].copy()
     if not mean_comp.empty:
         runs = mean_comp["run_name"].tolist()
+        display_runs = [DISPLAY_NAMES.get(r, r) for r in runs]
         x2 = np.arange(len(runs))
         w2 = 0.2
         ax2.bar(x2 - 1.5 * w2, mean_comp["recall_p90"], width=w2, label="Recall (P90)", color="#2563EB")
@@ -74,16 +84,16 @@ def plot_threshold_stability(
         ax2.bar(x2 + 0.5 * w2, mean_comp["fpr_p90"], width=w2, label="FPR (P90)", color="#DC2626")
         ax2.bar(x2 + 1.5 * w2, mean_comp["fpr_p95"], width=w2, label="FPR (P95)", color="#FCA5A5")
         ax2.set_xticks(x2)
-        ax2.set_xticklabels(runs, rotation=12, ha="right")
-        ax2.set_ylim(0.0, 1.08)
-        ax2.set_ylabel("Mean Rate across 5 Categories")
-        ax2.set_title("Cross-Method Mean Trade-off: P90 vs P95")
+        ax2.set_xticklabels(display_runs, rotation=0)
+        ax2.set_ylim(0.0, 1.18)
+        ax2.set_ylabel("Mean Rate across 5 Categories", fontsize=11)
+        ax2.set_title("Cross-Method Mean Trade-off: P90 vs P95", fontsize=12, fontweight="bold")
+        ax2.tick_params(labelsize=10)
         ax2.grid(axis="y", alpha=0.3)
-        ax2.legend(fontsize=7.5, ncol=2)
+        ax2.legend(fontsize=9.0, ncol=2, loc="upper left")
 
-    fig.suptitle("Validation Threshold Stability & Operating-Point Comparison (P90 vs P95)", fontsize=11, fontweight="bold")
     fig.tight_layout()
-    fig.savefig(out, dpi=150, bbox_inches="tight")
+    fig.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)
     return out
 

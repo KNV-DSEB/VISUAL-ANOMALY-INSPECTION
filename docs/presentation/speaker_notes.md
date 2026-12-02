@@ -14,10 +14,10 @@ Mỗi thành viên nhận **1 Part (~3 phút)** sao cho tổng thời gian trìn
 | Part | Thời lượng | Slides | Tiêu đề & Trọng tâm nội dung | Tiêu chí Rubric ăn điểm mạnh nhất |
 |---|---:|---|---|---|
 | **Part 1** | **0:00 – 3:00** *(~3 phút)* | **Slides 1–3** | **Problem Formulation, MVTec AD & Zero-Leakage Controls:** Bối cảnh thiếu mẫu lỗi, 3 câu hỏi nghiên cứu **RQ1–RQ3 / H1–H3**, 5 categories (`1,267` normal train/val, `584` test), chia 80/20 normal-only và cơ chế chống rò rỉ dữ liệu test. | Thiết kế thực nghiệm, controls & tính đúng đắn (**25%**) |
-| **Part 2** | **3:00 – 6:00** *(~3 phút)* | **Slides 4–6** | **Three Unsupervised Paradigms & Core Benchmark (RQ1):** Cơ chế 3 mô hình (`Autoencoder`, `One-Class SVM`, `PatchCore / Refined`), ý nghĩa chỉ số `Pixel PRO`, bảng so sánh tổng thể (`0.9702` AUROC / `0.9291` PRO), phân tích sập per-category (`carpet`, `screw`) + gallery định vị. | Kiến thức CV (**20%**) + Mức độ triển khai (**25%**) |
-| **Part 3** | **6:00 – 9:00** *(~3 phút)* | **Slides 7–8** | **Methodological Audits — Preprocessing & Threshold Validity (RQ2):** **Audit 1** kiểm định cắt mép mask (`0/403` mất trắng, `10.67%` cắt viền); **Audit 2** bootstrap `B=1,000` phơi bày phương sai `P95` (`σ ≈ 20%` trên `screw`/`transistor`) & đánh đổi `P90 vs P95` theo chi phí nhà máy. | Controls & tính đúng đắn (**25%**) + Phân tích kết quả (**15%**) |
-| **Part 4** | **9:00 – 12:00** *(~3 phút)* | **Slides 9–10** | **Few-Shot Reference Diversity (RQ3) & Reproducibility:** **Audit 3** chứng minh ở `N=10` (`7,840` patch/category), đa dạng tư thế (`L2 dispersion`, `5-NN radius`) quyết định hiệu năng chứ không phải số lượng patch thô (`screw` sập `-0.3691`); kiến trúc `configs → src → 19 pytest → Colab/HF`. | Phân tích kết quả (**15%**) + Reproducibility (**15%**) |
-| **Part 5** | **12:00 – 15:00** *(~3 phút)* | **Slides 11–12** + **Live Demo** | **Live Gradio Demo (~2 phút) + Limitations & Conclusion (~1 phút):** Demo trực tiếp **Tab 2 (3-Method Arena)** & **Tab 3 (Cost Simulator)**; chốt **5 hạn chế trung thực**, **4 hướng khắc phục** và mở Q&A (**Backup Slides 13–15**). | Báo cáo, demo (**15%**) + Nhận diện hạn chế (**15%**) |
+| **Part 2** | **3:00 – 6:00** *(~3 phút)* | **Slides 4–6** | **Three Unsupervised Paradigms & Core Benchmark (RQ1):** Cơ chế 3 mô hình (`CAE`, `OC-SVM`, `PatchCore / PatchCore-R`), ý nghĩa chỉ số `Pixel PRO`, bảng so sánh tổng thể (`0.9702` AUROC / `0.9291` PRO), phân tích sập per-category (`carpet`, `screw`) + gallery định vị. | Kiến thức CV (**20%**) + Mức độ triển khai (**25%**) |
+| **Part 3** | **6:00 – 9:00** *(~3 phút)* | **Slides 7–8** | **Methodological Audits — Preprocessing & Threshold Validity (RQ2):** **Audit 1** kiểm định cắt mép mask (`0/403` mất trắng, `10.67%` cắt viền); **Audit 2** bootstrap `B=1,000` phơi bày phương sai `P95` (`σ ≈ 20 pp` trên `screw`/`transistor`) & đánh đổi `P90 vs P95` theo chi phí nhà máy. | Controls & tính đúng đắn (**25%**) + Phân tích kết quả (**15%**) |
+| **Part 4** | **9:00 – 12:00** *(~3 phút)* | **Slides 9–10** | **Cross-Paradigm Few-Shot & Diversity (RQ3) + Reproducibility:** **Audit 3** so sánh few-shot cả 3 hướng (`N=10`: PatchCore `0.8793` vs OC-SVM `0.8115` vs CAE `0.6126`) và lý giải vì sao `7,840` raw patch (`784` coreset) vẫn sập `-0.3691` trên `screw`; kiến trúc `configs → src → 19 pytest → Colab/GitHub`. | Phân tích kết quả (**15%**) + Reproducibility (**15%**) |
+| **Part 5** | **12:00 – 15:00** *(~3 phút)* | **Slides 11–12** + **Live Demo** | **Live Gradio Demo (~2 phút) + Limitations & Conclusion (~1 phút):** Demo trực tiếp **Tab 2 (3-Method Arena)** & **Tab 3 (Cost Simulator)**; chốt **4 nhóm hạn chế trung thực**, **4 hướng khắc phục** và mở Q&A (**Backup Slides 13–15**). | Báo cáo, demo (**15%**) + Nhận diện hạn chế (**15%**) |
 
 ### Mẹo điều phối nhanh cho 5 người khi lên bục
 - **Phím tắt điều khiển slide HTML:** `←` / `→` (hoặc `Space`) để chuyển slide, `F` vào toàn màn hình, `T` ẩn/hiện thanh công cụ trên cùng, `G` mở lưới 15 slide (cực tiện lúc Q&A nhảy thẳng sang Backup Slides `13–15`).
@@ -72,9 +72,9 @@ Mỗi thành viên nhận **1 Part (~3 phút)** sao cho tổng thời gian trìn
 - **Mục tiêu:** Chứng minh hiểu sâu cơ chế Computer Vision và điểm yếu bản chất của từng paradigm, plus lý do dùng **Pixel PRO**.
 - **Lời dẫn gợi ý:**
   > "Cả 3 mô hình đều cài đặt chung giao diện `BaseAnomalyMethod`, nhận cùng tensor `[3, 224, 224]` và xuất điểm bất thường mức ảnh (càng cao càng lỗi):
-  > 1. **Convolutional Autoencoder (`autoencoder`):** Mạng CNN đối xứng 4 tầng nén xuống `[128, 14, 14]`, dùng **bilinear upsampling + Conv 3×3** thay cho transposed conv để tránh nhiễu ô bàn cờ, tối ưu hàm mất mát `MSE + 0.5·L1` trong 40 epoch và lấy trung bình **top 2% pixel** sai số cao nhất làm điểm mức ảnh. Điểm yếu cố hữu là *capacity dilemma*: nén mạnh thì làm mờ texture nền như vải dệt, nén yếu thì lại tái tạo luôn cả vết lỗi.
-  > 2. **Multi-Scale One-Class SVM (`one_class`):** Dùng backbone đóng băng `WideResNet50-2` trích `layer2+3+4`, gộp cả `GAP + GMP` ra vector `7,168` chiều, chuẩn hóa `StandardScaler`, giảm chiều bằng `PCA` giữ 95% phương sai rồi fit `OneClassSVM` nhân RBF. Điểm yếu là phép global pooling xóa sạch tọa độ không gian — không xuất được bản đồ nhiệt và dễ bỏ sót lỗi nhỏ khi vật thể xoay.
-  > 3. **PatchCore (`patchcore` & `patchcore_refined`):** Giữ lại lưới đặc trưng cục bộ trung cấp `layer2+3` (`28×28`, gom lân cận `3×3`), chiếu ngẫu nhiên trực giao xuống `384` chiều (`512` ở bản refined), nén 130k–200k patch bằng **k-Center Greedy coreset** xuống tối đa `10,000` patch (`15,000` ở bản refined) rồi chấm điểm k-NN có trọng số mật độ (Eq. 6).
+  > 1. **Convolutional Autoencoder (CAE):** Mạng CNN đối xứng 4 tầng nén xuống `[128, 14, 14]` (tỷ lệ nén 6:1), dùng **bilinear upsampling + Conv 3×3** thay cho transposed conv để tránh nhiễu ô bàn cờ, tối ưu hàm mất mát `MSE + 0.5·L1` trong 40 epoch bằng **`AdamW` + `CosineAnnealingLR`** và lấy trung bình **top 2% pixel** sai số cao nhất làm điểm mức ảnh. Điểm yếu cố hữu là *capacity dilemma*: nén mạnh thì làm mờ texture nền như vải dệt, nén yếu thì lại tái tạo luôn cả vết lỗi.
+  > 2. **Multi-Scale One-Class SVM (OC-SVM):** Dùng backbone đóng băng `WideResNet50-2` trích `layer2+3+4`, gộp cả `GAP + GMP` ra vector `7,168` chiều, chuẩn hóa `StandardScaler`, giảm chiều bằng `PCA` giữ 95% phương sai rồi fit `OneClassSVM` nhân RBF. Điểm yếu là phép global pooling xóa sạch tọa độ không gian — không xuất được bản đồ nhiệt và dễ bỏ sót lỗi nhỏ khi vật thể xoay.
+  > 3. **PatchCore & PatchCore-R:** Giữ lại lưới đặc trưng cục bộ trung cấp `layer2+3` (`28×28`, gom lân cận `3×3`), chiếu ngẫu nhiên chuẩn hóa cột theo chuẩn $\ell_2$ xuống `D=384` (`512` ở bản `PatchCore-R`), nén 130k–200k patch bằng **k-Center Greedy coreset** xuống tối đa `10,000` patch (`15,000` ở `PatchCore-R`, và `784` patch theo tỷ lệ 10% khi $N=10$) rồi chấm điểm k-NN có trọng số mật độ (Eq. 6). Lưu ý `PatchCore-R` đồng thời đổi 4 tham số (`D`, `cap`, `k`, `σ`) để khảo sát đánh đổi dung lượng–lân cận.
   >
   > Về đánh giá định vị, ngoài `Pixel AUROC` (dễ bị thổi phồng bởi vùng nền chiếm 95% ảnh), nhóm dùng **Pixel PRO** — tính trọng số ngang nhau cho từng vùng lỗi liên thông trên đoạn `FPR ∈ [0, 0.3]` nên phản ánh trung thực khả năng bắt các vết xước nhỏ."
 - **Số liệu/thuật ngữ cần nhấn:** `MSE + 0.5·L1`, `top-2%`, `7,168d → PCA 95%`, `layer2+3` `28×28`, `k-Center Greedy`, `Pixel PRO ∈ [0, 0.3]`.
@@ -83,12 +83,12 @@ Mỗi thành viên nhận **1 Part (~3 phút)** sao cho tổng thời gian trìn
 #### Slide 5 — Overall Cross-Paradigm Benchmark & Deployment Footprint *(4:10 – 5:05 | ~55s)*
 - **Mục tiêu:** Đọc gọn bảng tổng hợp trên cả 2 trục: **độ chính xác** và **chi phí triển khai** (`ms/img`, `MB/cat`, `Fit time`).
 - **Lời dẫn gợi ý:**
-  > "Đây là bảng kết quả trung bình trên 5 categories tại ngưỡng chuẩn `Val P95`. Có thể thấy **PatchCore dẫn đầu tuyệt đối**: `Image AUROC = 0.9702`, `F1 = 0.8692`, `Pixel AUROC = 0.9820` và `Pixel PRO = 0.9291` — vượt Autoencoder gần `+0.29` AUROC và `+31.6%` Pixel PRO, đồng thời giảm tỷ lệ báo động giả `FPR` từ `32.95%` xuống còn `10.57%`.
+  > "Đây là bảng kết quả trung bình trên 5 categories tại ngưỡng chuẩn `Val P95` (chạy trên Google Colab T4 GPU). Có thể thấy **PatchCore dẫn đầu tuyệt đối**: `Image AUROC = 0.9702`, `F1 = 0.8692`, `Pixel AUROC = 0.9820` và `Pixel PRO = 0.9291` — vượt CAE `+0.2879` AUROC và `+0.3158` Pixel PRO, đồng thời giảm tỷ lệ báo động giả `FPR` từ `32.95%` xuống còn `10.57%`.
   >
   > Tuy nhiên nếu xét trên đường biên **Accuracy – Latency – Storage**:
-  > - **Autoencoder** suy luận nhanh nhất (`47.41 ms/ảnh`) và nhẹ nhất (`3.40 MB/category`), nhưng tốn thời gian train lâu nhất (`2,410.6 giây`) và độ chính xác kém.
-  > - **One-Class SVM** fit cực nhanh chỉ **`51.30 giây`** cho cả 5 categories (`0.8046` AUROC), nhưng không định vị được pixel.
-  > - Bản tinh chỉnh **`patchcore_refined`** (tăng coreset 20% lên 15k patch, 512 chiều, `k=5`) hạ `FPR` trung bình xuống thấp nhất **`8.96%`** và nhích `PRO` lên **`0.9298`**, nhưng phải trả giá bằng dung lượng gấp đôi (`29.92 MB/cat` so với `15.66 MB/cat`) và thời gian fit gần gấp đôi (`566.1 giây`)."
+  > - **CAE** suy luận nhanh nhất (`47.41 ms/ảnh`) và nhẹ nhất (`3.40 MB/category`), nhưng tốn thời gian train lâu nhất (`2,410.6 giây`) và độ chính xác kém.
+  > - **OC-SVM** fit cực nhanh chỉ **`51.30 giây`** cho cả 5 categories (`0.8046` AUROC), nhưng không định vị được pixel.
+  > - Biến thể **`PatchCore-R`** (15k coreset, 512 chiều, `k=5`, `σ=3.5`) hạ `FPR` trung bình xuống thấp nhất **`8.96%`** và nhích `PRO` lên **`0.9298`**, nhưng phải trả giá bằng dung lượng gấp đôi (`29.92 MB/cat`), Recall P95 giảm còn `79.74%` và thời gian fit gần gấp đôi (`566.1 giây`)."
 - **Số liệu cần nhấn:** `0.9702 / 0.8692 / 0.9820 / 0.9291`, `56.99 ms/img`, `15.66 MB/cat`, `51.30 s` (OC-SVM fit), `8.96% FPR` (`patchcore_refined`).
 - **Chuyển slide:** "Nhưng nếu chỉ nhìn con số trung bình sẽ bỏ lỡ bản chất tại sao từng mô hình sập ở những nhóm sản phẩm cụ thể."
 
@@ -122,13 +122,13 @@ Mỗi thành viên nhận **1 Part (~3 phút)** sao cho tổng thời gian trìn
 - **Lời dẫn gợi ý:**
   > "Một điểm yếu ít được nhắc tới của các hệ thống anomaly detection là tập validation normal thường rất nhỏ — ở đây chỉ có **`42` đến `64` ảnh** mỗi category. Khi tính phân vị `P95`, ngưỡng thực chất chỉ phụ thuộc vào **2 đến 3 mẫu có điểm cao nhất** trong tập val.
   >
-  > Nhóm đã chạy **bootstrap `B = 1,000` lần** trên tập validation của từng category và thấy một con số đáng giật mình: với PatchCore tại `P95`, độ lệch chuẩn của Recall lên tới **`20.19%` trên `screw`** (khoảng tin cậy 95% trải rộng từ `16.8%` đến `80.7%`) và **`20.10%` trên `transistor`** (`[40%, 100%]`).
+  > Nhóm đã chạy **bootstrap `B = 1,000` lần** trên tập validation của từng category và thấy một con số đáng giật mình: với PatchCore tại `P95`, độ lệch chuẩn của Recall lên tới **`20.19 pp` (điểm phần trăm) trên `screw`** (khoảng tin cậy 95% trải rộng từ `16.8%` đến `80.7%`) và **`20.10 pp` trên `transistor`** (`[40%, 100%]`).
   >
   > Khi hạ điểm vận hành từ `P95` xuống **`P90`**:
-  > - Mean Recall của PatchCore tăng vọt **`+11.77%`** (`82.96% → 94.73%`), riêng `screw` tăng từ `50.4% → 78.2%` và `transistor` lên `100%`, đẩy **Mean F1 từ `0.8692` lên `0.9332`**.
-  > - Đổi lại, chi phí phải trả rất minh bạch: **Mean FPR tăng `+7.67%`** (`10.57% → 18.24%`).
-  > - Khi gắn vào hàm chi phí nhà máy (`C_FN / C_FP`), nếu chi phí bỏ lọt lỗi ngang bằng chi phí báo động giả (`1×`), `P90` cho tổng chi phí thấp nhất (`0.0904`); còn khi bỏ lọt sản phẩm lỗi đắt gấp `5×–10×`, dải `P80–P90` vượt trội hoàn toàn so với `P95`."
-- **Số liệu cần nhấn:** `B = 1,000`, `n_val = 42–64`, `σ_Recall = 20.19%` (`screw`) & `20.10%` (`transistor`), `P95 → P90`: Recall `+11.77%` (`82.96% → 94.73%`), F1 `0.8692 → 0.9332`, FPR `+7.67%`.
+  > - Mean Recall của PatchCore tăng vọt **`+11.77 pp`** (`82.96% → 94.73%`), riêng `screw` tăng từ `50.4% → 78.2%` và `transistor` lên `100%`, đẩy **Mean F1 từ `0.8692` lên `0.9332`** (trong khi OC-SVM chỉ tăng `+2.13 pp` Recall cho `+9.06 pp` FPR).
+  > - Đổi lại, nhóm phát hiện hiện tượng **validation-to-test calibration shift**: FPR thực tế trên tập test cao hơn mức danh nghĩa `1.5–2.5×` (`P80/P90/P95/P99` danh nghĩa `20/10/5/1%` cho test FPR `29.4/18.2/10.6/2.5%`, riêng `carpet` lên tới `25%` ở `P95`).
+  > - Vì vậy, khi gắn vào phân tích độ nhạy chi phí theo **tỷ lệ lỗi thực tế $\pi$** (post-hoc sensitivity, không dùng để tune ngưỡng): trên tập test có tới `69%` ảnh lỗi thì `P80–P90` tối ưu; nhưng nếu nhà máy thực tế chỉ có `5%` lỗi (`r=10`) thì điểm tối ưu dịch về **`P92.5` (`0.1752`)**, còn ở `1%` lỗi (`r=10`) thì **`P99.5` (`0.0510`)** mới rẻ nhất vì tránh được `29%` báo động nhầm của `P80`."
+- **Số liệu cần nhấn:** `B = 1,000`, `n_val = 42–64`, `σ_Recall = 20.19 pp` (`screw`), calibration shift `1.5–2.5×`, `π=69% → P80–P90`, `π=5% → P92.5`, `π=1% → P99.5`.
 - **Chuyển Part 4:** *"Nếu kiểm định 1 và 2 giải quyết tính đúng đắn của dữ liệu và ngưỡng, thì kiểm định thứ 3 đi thẳng vào câu hỏi khoa học ở RQ3: điều gì quyết định sức mạnh few-shot của PatchCore?"*
 
 ---
@@ -138,14 +138,14 @@ Mỗi thành viên nhận **1 Part (~3 phút)** sao cho tổng thời gian trìn
 #### Slide 9 — Audit 3: Few-Shot Reference Diversity vs. Raw Patch Count *(9:00 – 10:40 | ~1 phút 40s)*
 - **Mục tiêu:** Phá vỡ lập luận ngây thơ "10 ảnh = 7,840 patch là đủ", dùng chỉ số hình học coreset (`L2 dispersion`, `5-NN radius`) để chứng minh cơ chế thật của **RQ3 / H3**.
 - **Lời dẫn gợi ý:**
-  > "Ở mức trung bình 5 categories, khi giảm dữ liệu huấn luyện normal xuống chỉ còn **`N = 10` ảnh**, PatchCore vẫn đạt **`0.8793` Image AUROC** và **`0.8862` Pixel PRO** — cao hơn cả Autoencoder (`0.6823`) lẫn One-Class SVM (`0.8046`) khi train trên toàn bộ dữ liệu.
+  > "Khi so sánh cả 3 phương pháp theo độ nhạy số lượng mẫu normal từ Full xuống **`N = 10` ảnh**, PatchCore luôn dẫn đầu ở mọi mốc: trung bình giảm từ `0.9702` xuống **`0.8793` Image AUROC** (`0.8862` PRO), vượt `OC-SVM` (`0.8046 → 0.8115`, dù ở `N=10` `PCA` bị giới hạn còn $\le 9$ thành phần) và `CAE` (`0.6770 → 0.6126`, lưu ý do giữ cố định 40 epoch nên số bước gradient của CAE giảm từ `440–640` xuống chỉ còn `40` bước).
   >
-  > Tuy nhiên, nếu dừng ở trung bình sẽ rút ra kết luận sai. Dù mọi category đều nhận đúng một ngân sách thô là **`10 × 28 × 28 = 7,840` patch**, mức suy giảm khi tách từng category lại phân hóa cực mạnh:
-  > - Với các bề mặt cố định hoặc đồng nhất như **`bottle`** và **`leather`**, AUROC hầu như không đổi — chỉ giảm **`0.0016`** và **`0.0020`** (`PRO` giữ trên `0.924`).
-  > - Trái lại, **`screw` sập tới `-0.3691` AUROC** (từ `0.9324` rơi xuống `0.5632`, gần mức đoán ngẫu nhiên, và `PRO` giảm `-0.1728`).
+  > Tuy nhiên, tách riêng từng category của PatchCore cho thấy sự phân hóa rất mạnh dù mọi nhóm đều có **`7,840` raw patch** (và bị subsampling 10% còn **`784` patch coreset** tại $N=10$):
+  > - Với **`bottle`** và **`leather`**, AUROC hầu như không đổi (`-0.0016` và `-0.0020`, `PRO > 0.924`).
+  > - Trái lại, **`screw` sập tới `-0.3691` AUROC** (`0.9324 → 0.5632`, `PRO -0.1728`).
   >
-  > Để lý giải định lượng, nhóm đo độ phân tán hình học trên coreset đầy đủ (`analyze_fewshot_diversity.py`): `screw` và `transistor` có **độ phân tán $L_2$ lớn nhất (`10.85` và `10.31`)** cùng **bán kính phủ 5-NN thưa nhất (`6.97` và `7.54`)**. Vì các patch trong cùng một ảnh có tương quan không gian chứ không độc lập, 10 ảnh ốc vít chỉ phủ được một phần nhỏ các góc xoay `360°`, khiến những góc xoay normal chưa gặp ở tập test bị đẩy thành outlier. Kết luận cho H3: **độ đa dạng tham chiếu và độ phủ đa tạp normal mới quyết định khả năng few-shot, không phải số lượng patch thô.**"
-- **Số liệu cần nhấn:** `N = 10` (`7,840` patches), mean `0.8793` AUROC / `0.8862` PRO, `bottle -0.0016`, `leather -0.0020`, `screw -0.3691` (`0.9324 → 0.5632`), `L2 dispersion 10.85`, `5-NN radius 6.97 / 7.54`.
+  > Phân tích hình học trên coreset đầy đủ giúp lý giải cơ chế nhất quán với H3: `bottle` có độ phân tán toàn cục $L_2$ lớn (`9.36`) do nền trắng và cổ chai tối đối lập nhau trong cùng ảnh, nhưng lại có **bán kính phủ 5-NN nhỏ nhất (`5.25`)** vì các bộ phận lặp lại cố định giữa các ảnh. Ngược lại, `screw` vừa phân tán (`10.85`) vừa thưa lân cận (`6.97`). Đáng chú ý, hạng phổ tuyến tính $r_{\text{eff}}$ của `screw` (`49`) thấp hơn `carpet` (`59`) vì ảnh ốc vít đơn sắc ít biến thiên tuyến tính hơn vải màu, nhưng biến thiên xoay $360^\circ$ là đa tạp phi tuyến nên thể hiện rõ nhất ở bán kính lân cận `5-NN`."
+- **Số liệu cần nhấn:** `N = 10` (`7,840` raw → `784` coreset), PatchCore `0.8793` vs OC-SVM `0.8115` vs CAE `0.6126`, `bottle 5-NN 5.25`, `screw -0.3691` (`L2 disp 10.85`, `5-NN 6.97`, $r_{\text{eff}}=49$).
 - **Chuyển slide:** "Toàn bộ các thực nghiệm và 3 kiểm định vừa rồi đều được đóng gói thành một codebase có tính tái lập cao."
 
 #### Slide 10 — Reproducibility & Software Architecture *(10:40 – 12:00 | ~1 phút 20s)*
@@ -176,16 +176,15 @@ Mỗi thành viên nhận **1 Part (~3 phút)** sao cho tổng thời gian trìn
 - **Phương án dự phòng (nếu demo gặp sự cố mạng/CPU chậm):** Không loay hoay debug trên bục; chuyển ngay sang Slide 6 (`gallery_screw.png`), Slide 14 (`false_alarm_cost_patchcore.png`) và Backup Slide 15 để giải thích trực tiếp bằng ảnh đã xuất.
 
 #### Slide 12 — Limitations, Future Work & Conclusion *(14:00 – 15:00 | ~1 phút)*
-- **Mục tiêu:** Thừa nhận trung thực 5 hạn chế kỹ thuật, gắn trực tiếp với 4 hướng khắc phục khả thi và chốt kết luận.
+- **Mục tiêu:** Thừa nhận trung thực 4 nhóm hạn chế kỹ thuật, gắn trực tiếp với 4 hướng khắc phục khả thi và chốt kết luận.
 - **Lời dẫn gợi ý:**
-  > "Cuối cùng, nhóm nhìn nhận thẳng **5 hạn chế** của nghiên cứu hiện tại:
+  > "Cuối cùng, nhóm nhìn nhận thẳng **4 nhóm hạn chế** của nghiên cứu hiện tại:
   > 1. Thí nghiệm few-shot chạy với **1 seed cố định (`seed=42`)**, chưa đo phương sai chọn tập con tại `N=10`.
-  > 2. Chuẩn **`256→224` center-crop làm mất mép 10.67%** số mặt nạ lỗi, tập trung ở `transistor` và `screw/manipulated_front`.
-  > 3. Tập validation nhỏ (`42–64` ảnh) khiến ngưỡng đuôi **`P95` có phương sai Recall ~20%**.
-  > 4. Chỉ số đa dạng `L2 dispersion` và `5-NN radius` hiện đo gián tiếp trên **coreset đầy đủ** thay vì từng tập con `N`.
-  > 5. Đặc trưng CNN chuẩn **chưa bất biến xoay**, dẫn tới sập hiệu năng khi `screw` ít mẫu.
+  > 2. Phân tích diversity mang tính **quan sát gián tiếp** (chưa can thiệp trực tiếp rotation aug hay image-level k-center), đo trên coreset đầy đủ, và tại `N=10` tỷ lệ `0.10` chỉ giữ **`784` patch coreset**.
+  > 3. Thử nghiệm few-shot giữ nguyên tập validation `42–64` ảnh (cho AUROC/PRO), và kiểm định cắt mép `10.67%` mới đo hình học mà chưa chạy ablation có crop vs không crop.
+  > 4. Bottleneck CAE còn khá rộng (`6:1`, chưa dùng SSIM), OC-SVM không có heatmap, và PatchCore chưa bất biến xoay nên P95 có phương sai Recall `~20 pp` trên heavy tail.
   >
-  > Tương ứng, **4 hướng phát triển tiếp theo** rất cụ thể: (1) dùng padding bảo toàn tỷ lệ hoặc sliding-window để không cắt mép lỗi; (2) đánh giá đa seed kèm chọn mẫu normal tối đa hóa độ đa dạng (k-center cấp độ ảnh) và rotation augmentation có kiểm soát; (3) thay phân vị thực nghiệm thô bằng mô hình đuôi EVT hoặc conformal calibration; và (4) mở rộng sang reverse distillation / WinCLIP trên tập đa vật thể VisA.
+  > Tương ứng, **4 hướng phát triển tiếp theo** rất cụ thể: (1) chạy đa seed ($\ge 5$) kèm can thiệp trực tiếp bằng k-center cấp độ ảnh và rotation augmentation cho `screw`; (2) chạy ablation padding bảo toàn tỷ lệ vs center-crop; (3) dùng mô hình đuôi EVT hoặc leave-one-out calibration cho tập validation nhỏ; và (4) mở rộng đủ 15 category + VisA cùng reverse distillation / WinCLIP.
   >
   > Tóm lại, dưới giao thức không rò rỉ dữ liệu test, **PatchCore đạt `0.9702` Image AUROC và `0.9291` PRO**, đồng thời 3 kiểm định đã chứng minh rằng **hình học crop, hiệu chuẩn ngưỡng theo chi phí và độ đa dạng tư thế tham chiếu** mới là yếu tố quyết định độ tin cậy khi triển khai thực tế. Nhóm em xin cảm ơn thầy và sẵn sàng trả lời câu hỏi ạ!"
 
@@ -196,32 +195,32 @@ Mỗi thành viên nhận **1 Part (~3 phút)** sao cho tổng thời gian trìn
 Bấm **`G`** (hoặc click nút **`Backup (13–15)`** trên thanh công cụ) để nhảy thẳng tới slide dữ liệu hỗ trợ câu trả lời:
 
 - **Slide 13 (`patchcore_defect_breakdown.csv`):** Mở khi thầy hỏi *"Tại sao PatchCore có Image AUROC trên `screw` là `0.9324` và `transistor` là `0.9638` mà Recall ở P95 chỉ đạt `50.4%` và `70.0%`?"* → Chỉ thẳng vào `screw/thread_side` (`3/23 = 13.0%`), `screw/scratch_head` (`45.8%`) và `transistor/cut_lead` (`4/10 = 40.0%`), giải thích do ngưỡng `P95` bảo thủ kết hợp với cắt mép và góc xoay.
-- **Slide 14 (`sample_sensitivity_curve.png` + `false_alarm_cost_patchcore.png`):** Mở khi thầy hỏi chi tiết đường cong nhạy mẫu ở các mốc `10, 25, 50, 100, Full` hoặc bảng số đầy đủ từ `P80` đến `P99` (`Cost 1× / 5× / 10×`).
-- **Slide 15 (`gallery_carpet.png` & `gallery_transistor.png`):** Mở khi thầy muốn xem bằng chứng định vị pixel của các nhóm ngoài `screw` (cho thấy AE nhiễu nặng trên `carpet` với `PRO = 0.320` vs `0.909`, và PatchCore bắt chuẩn chân linh kiện trên `transistor` với `PRO = 0.937`).
+- **Slide 14 (`sample_sensitivity_curve.png` + `false_alarm_cost_patchcore.png`):** Mở khi thầy hỏi chi tiết đường cong nhạy mẫu cả 3 phương pháp ở các mốc `10, 25, 50, 100, Full` hoặc bảng số đầy đủ từ `P80` đến `P99` (`Cost 1× / 5× / 10×`).
+- **Slide 15 (`gallery_carpet.png` & `gallery_transistor.png`):** Mở khi thầy muốn xem bằng chứng định vị pixel của các nhóm ngoài `screw` (cho thấy CAE nhiễu nặng trên `carpet` với `PRO = 0.320` vs `0.909`, và PatchCore bắt chuẩn chân linh kiện trên `transistor` với `PRO = 0.937`).
 
 ---
 
-## 4. Bộ 9 Câu hỏi Q&A Phản biện thường gặp & Cách trả lời ngắn gọn
+## 4. Bộ 10 Câu hỏi Q&A Phản biện thường gặp & Cách trả lời ngắn gọn
 
 1. **Q: Làm sao nhóm chắc chắn không có test leakage khi chọn hyperparameter cho cả 3 mô hình (nhất là One-Class SVM khi `val` không có ảnh lỗi)?**
-   > **A:** Tập `val` được tách 20% hoàn toàn từ `train/good` (`seed=42`) và có kiểm tra schema tự động bắt buộc `val.label == 0`. Với Autoencoder, checkpoint tốt nhất chọn theo `val_loss` tái tạo ảnh normal. Với `One-Class SVM`, nhóm không grid-search `(nu, gamma)` trên tập test; `gamma='scale'` chỉ dùng phương sai tập train và `nu=0.05` được neo thẳng vào tỷ lệ đuôi 5% của quy tắc ngưỡng `P95`. Toàn bộ ngưỡng nhị phân đều lấy từ phân vị trên `val`.
+   > **A:** Tập `val` được tách 20% hoàn toàn từ `train/good` (`seed=42`) và có kiểm tra schema tự động bắt buộc `val.label == 0`. Với CAE, checkpoint tốt nhất chọn theo `val_loss` tái tạo ảnh normal. Với `OC-SVM`, nhóm không grid-search `(nu, gamma)` trên tập test; `gamma='scale'` chỉ dùng phương sai tập train và `nu=0.05` được neo thẳng vào tỷ lệ đuôi 5% của quy tắc ngưỡng `P95`. Toàn bộ ngưỡng nhị phân đều lấy từ phân vị trên `val`.
 
 2. **Q: Tại sao nhóm phải tính thêm `Pixel PRO` khi đã có `Pixel AUROC`?**
-   > **A:** Trên MVTec AD, vùng lỗi thường chỉ chiếm vài phần trăm diện tích ảnh. `Pixel AUROC` tính trên từng pixel độc lập nên dễ bị vùng nền áp đảo (một vết nứt lớn được khoanh đúng sẽ che lấp việc bỏ sót nhiều vết xước nhỏ). Ngược lại, **PRO (Per-Region Overlap)** tách từng thành phần liên thông của ground-truth và cho trọng số ngang nhau rồi tích phân trên `FPR ∈ [0, 0.3]`. Nhờ vậy mới thấy rõ khoảng cách thật: ở `carpet`, AE đạt `0.586` Pixel AUROC nhưng PRO tụt xuống chỉ còn `0.320`, trong khi PatchCore giữ `0.909`.
+   > **A:** Trên MVTec AD, vùng lỗi thường chỉ chiếm vài phần trăm diện tích ảnh. `Pixel AUROC` tính trên từng pixel độc lập nên dễ bị vùng nền áp đảo (một vết nứt lớn được khoanh đúng sẽ che lấp việc bỏ sót nhiều vết xước nhỏ). Ngược lại, **PRO (Per-Region Overlap)** tách từng thành phần liên thông của ground-truth và cho trọng số ngang nhau rồi tích phân trên `FPR ∈ [0, 0.3]`. Nhờ vậy mới thấy rõ khoảng cách thật: ở `carpet`, CAE đạt `0.586` Pixel AUROC nhưng PRO tụt xuống chỉ còn `0.320`, trong khi PatchCore giữ `0.909`.
 
-3. **Q: Giải thích ngắn gọn tại sao Autoencoder sập trên `carpet` (`0.4438`) còn One-Class SVM sập trên `screw` (`0.4036`)?**
+3. **Q: Giải thích ngắn gọn tại sao CAE sập trên `carpet` (`0.4438`) còn OC-SVM sập trên `screw` (`0.4036`)?**
    > **A:** Hai hiện tượng phản ánh đúng bản chất kiến trúc:
-   > - **Autoencoder** dùng bottleneck 128 chiều phải tự tái tạo lại từng pixel; bề mặt vải dệt `carpet` có kết cấu ngẫu nhiên tần số cao khiến sai số tái tạo trên ảnh bình thường cũng cao ngang ảnh lỗi.
-   > - **One-Class SVM** dùng `GAP + GMP` toàn ảnh trên `WideResNet50-2`; khi chiếc ốc `screw` xoay 360 độ và vết xước chỉ chiếm vài chục pixel ở ren/đầu ốc, phép gộp toàn cục xóa mất vị trí không gian và hòa loãng tín hiệu lỗi vào nền.
+   > - **CAE** dùng bottleneck `[128, 14, 14]` tự tái tạo lại từng pixel; bề mặt vải dệt `carpet` có kết cấu ngẫu nhiên tần số cao khiến sai số tái tạo trên ảnh bình thường còn cao hơn một số lỗi màu/lỗ mịn (do đó AUROC < 0.5).
+   > - **OC-SVM** dùng `GAP + GMP` toàn ảnh trên `WideResNet50-2`; khi chiếc ốc `screw` xoay 360 độ và vết xước chỉ chiếm vài chục pixel ở ren/đầu ốc, phép gộp toàn cục xóa mất vị trí không gian và hòa loãng tín hiệu lỗi vào nền.
 
-4. **Q: Tại sao bản `patchcore_refined` tăng coreset lên 15,000 patch và chiều 512 nhưng `Image AUROC` trung bình lại nhích xuống nhẹ (`0.9702 → 0.9674`)?**
-   > **A:** Thực tế `patchcore_refined` cải thiện đúng mục tiêu thiết kế trên chi tiết nhỏ: tăng `screw` F1 từ `0.6667` lên `0.7128`, tăng `screw` PRO lên `0.9227`, và giảm Mean FPR toàn cục từ `10.57%` xuống `8.96%`. Tuy nhiên, vì giảm `k` lân cận từ `9` xuống `5` và giữ nhiều patch hơn, điểm ngưỡng `P95` trên `transistor` nhạy hơn với các điểm ngoại lai nhẹ trong tập val, làm Recall `transistor` tại `P95` giảm (`0.700 → 0.525`) dù `Pixel PRO` của `transistor` vẫn tăng (`0.9366 → 0.9371`). Đây là lý do nhóm không chọn bừa cấu hình lớn hơn mà trình bày trung thực cả sự đánh đổi dung lượng gấp đôi (`29.92 MB/cat`).
+4. **Q: Tại sao bản `PatchCore-R` tăng coreset lên 15,000 patch và chiều 512 nhưng `Image AUROC` trung bình lại nhích xuống nhẹ (`0.9702 → 0.9674`)?**
+   > **A:** `PatchCore-R` thay đổi đồng thời 4 siêu tham số (`D=512`, `cap=15,000`, `k=5`, `σ=3.5`) như một biến thể nhạy dung lượng–lân cận: nó tăng `screw` F1 từ `0.6667` lên `0.7128`, tăng `screw` PRO lên `0.9227`, và giảm Mean FPR toàn cục từ `10.57%` xuống `8.96%`. Tuy nhiên, vì giảm `k` lân cận từ `9` xuống `5` và tăng số patch giữ lại, ngưỡng `P95` trên `transistor` nhạy hơn với các điểm ngoại lai nhẹ trong tập val, làm Recall `transistor` tại `P95` giảm (`0.700 → 0.525`). Nhóm trình bày trung thực sự đánh đổi dung lượng gấp đôi (`29.92 MB/cat`) này.
 
 5. **Q: `screw` của PatchCore có Image AUROC tận `0.9324`, tại sao Recall ở `P95` lại chỉ có `50.42%`?**
-   > **A:** *(Mở Slide 8 & Backup Slide 13)* Có 2 nguyên nhân đo được trực tiếp: (1) `P95` trên `n_val = 64` ảnh bình thường chỉ dựa vào top 3 ảnh normal cao nhất, tạo phương sai bootstrap Recall cực lớn (`σ = 20.19%`); (2) loại lỗi `thread_side` rất mảnh chỉ đạt `13.0%` Recall ở `P95`. Khi hạ nhẹ ngưỡng xuống `P90`, Recall `screw` tăng vọt từ `50.4%` lên `78.2%` (`F1 = 0.8651`) mà FPR chỉ tăng từ `2.4%` lên `7.3%`.
+   > **A:** *(Mở Slide 8 & Backup Slide 13)* Có 2 nguyên nhân đo được trực tiếp: (1) `P95` trên `n_val = 64` ảnh bình thường chỉ dựa vào top 3 ảnh normal cao nhất, tạo phương sai bootstrap Recall cực lớn (`σ = 20.19 pp`); (2) loại lỗi `thread_side` rất mảnh chỉ đạt `13.0%` Recall ở `P95`. Khi hạ nhẹ ngưỡng xuống `P90`, Recall `screw` tăng vọt từ `50.4%` lên `78.2%` (`F1 = 0.8651`) mà FPR chỉ tăng từ `2.4%` lên `7.3%`.
 
 6. **Q: Ở `N=10` ảnh normal, có đúng là PatchCore mạnh vì 10 ảnh sinh ra tới 7,840 patch nên không bị thiếu dữ liệu?**
-   > **A:** Đó là nhận định chưa đủ nếu chỉ nhìn con số trung bình (`0.8793` AUROC). **Audit 3 (Slide 9)** của nhóm đã bác bỏ cách hiểu đơn giản này: cả 5 categories đều có đúng `7,840` patch tại `N=10`, nhưng `bottle`/`leather` gần như không giảm (`-0.0016` / `-0.0020`) còn `screw` sập `-0.3691`. Nguyên nhân là các patch trong cùng một bức ảnh có tương quan không gian mạnh; khi vật thể xoay 360° (`L2 dispersion = 10.85`), 10 ảnh không phủ hết các góc nhìn normal mới là nút thắt cổ chai.
+   > **A:** Không — nếu nhìn kỹ kết quả per-category thì thấy điều ngược lại. Dù cả 5 categories đều tạo đúng `7,840` raw patch tại `N=10` (và tỷ lệ `0.10` coreset giữ lại `784` patch), `bottle` (`5-NN = 5.25`) và `leather` (`5.53`) hầu như không tụt (`-0.0016` / `-0.0020`), trong khi `screw` (`L2 disp = 10.85`, `5-NN = 6.97`) sập `-0.3691`. Vì các patch trong cùng ảnh tương quan không gian mạnh và `screw` xoay `360°`, việc 10 ảnh không phủ hết các góc xoay normal (cộng với `784` patch coreset) mới là nút thắt cổ chai.
 
 7. **Q: `Resize(256)+CenterCrop(224)` cắt mất `10.67%` số mặt nạ lỗi, vậy kết quả so sánh có còn công bằng không?**
    > **A:** Kết quả vẫn công bằng giữa các mô hình vì cả 3 phương pháp dùng **chính xác cùng 1 pipeline tiền xử lý**, và kiểm định trên 403 mặt nạ xác nhận **`0 / 403` trường hợp bị xóa trắng nhãn lỗi**. Việc phát hiện `22.50%` mặt nạ `transistor` và `45.83%` lỗi `manipulated_front` của `screw` bị cắt mép chính là một đóng góp tự kiểm định giúp giải thích hạn chế recall ở biên và đề xuất thay bằng padding/sliding-window.
@@ -235,3 +234,9 @@ Bấm **`G`** (hoặc click nút **`Backup (13–15)`** trên thanh công cụ) 
    > - Chọn ngưỡng chỉ trên `val` & tính `PRO`: [`src/evaluation/threshold.py`](../../src/evaluation/threshold.py) và [`src/evaluation/metrics.py`](../../src/evaluation/metrics.py)
    > - Coreset & k-NN Eq. 6 của PatchCore: [`src/methods/patchcore/coreset.py`](../../src/methods/patchcore/coreset.py) và [`src/methods/patchcore/pipeline.py`](../../src/methods/patchcore/pipeline.py)
    > - Chạy kiểm thử nhanh trên CPU (~36s, không cần tải dataset): `python -m pytest -v`
+
+10. **Q: Tại sao Image AUROC của PatchCore trong bài (0.9702) thấp hơn con số ~99% công bố trong bài gốc Roth et al. (CVPR 2022)?**
+   > **A:** Vì bản gốc Roth et al. giữ ~99.0% ngay cả ở coreset `1%`, nên sự chênh lệch này không phải do cap `10,000` patch mà nhiều khả năng đến từ 4 khác biệt giao thức/cài đặt chưa tách ablation: (1) tách `80/20` trên `train/good` để giữ validation không rò rỉ (giảm 20% ảnh train, ví dụ `screw` còn 256 thay vì 320 ảnh); (2) lưu thẳng đặc trưng chiếu ngẫu nhiên `D=384` trong memory bank thay vì `1,024` chiều đầy đủ; (3) nối thô `layer2` (`512` ch) và `layer3` (`1,024` ch) thay vì cân bằng chiều qua `AdaptiveAvgPool1d`; và (4) chạy đơn backbone ở `224×224` không ensemble.
+
+11. **Q: Nếu tỷ lệ lỗi thực tế ngoài nhà máy chỉ khoảng 1% (chứ không phải 69% như tập test MVTec AD) thì kết luận chọn P80–P90 có bị đảo ngược không?**
+   > **A:** Có — và nhóm đã tính tường minh độ nhạy theo $\pi$ trong **Table IV / Slide 14** (`E[C] = (1−π)·FPR + π·r·(1−Recall)`). Với `r=10`: ở `π=69%` (test) thì `P80` tối ưu (`0.3979`); ở `π=5%` thì điểm tối ưu dịch về **`P92.5` (`0.1752`)**; còn ở `π=1%` thì **`P99.5` (`0.0510`)** rẻ nhất vì `P80` tạo tới `29.35%` báo động giả trên `99%` sản phẩm tốt. Điểm cốt lõi là chọn ngưỡng phải dựa vào tích $\frac{\pi}{1-\pi} r$ chứ không cố định một phân vị duy nhất.

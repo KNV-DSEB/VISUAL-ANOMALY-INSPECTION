@@ -521,8 +521,8 @@
             <div class="cover-top">
               <div>
                 <div class="sw-idx">01 / TOPIC 2 · COMPUTER VISION FINAL PROJECT</div>
-                <h1 class="cover-title">Automated Visual Quality Inspection with Few Defect Samples</h1>
-                <p class="cover-sub">Paradigm Comparison, Protocol Audits, and Few-Shot Reference Diversity on MVTec AD</p>
+                <h1 class="cover-title">Controlled Benchmarking, Protocol Audits, and Few-Shot Degradation on MVTec AD</h1>
+                <p class="cover-sub">Automated Visual Quality Inspection with Few Defect Samples (CAE · OC-SVM · PatchCore)</p>
               </div>
               <div class="cover-side">
                 <div class="cover-stat">
@@ -542,7 +542,7 @@
 
             <div class="cover-authors">
               <strong>Authors:</strong> Nguyễn Vinh Khánh (11230549) · Đỗ Hữu Kiên (11230552) · Nguyễn Tống Nguyễn Vũ (11230604) · Đặng Nhật Huy (11230544) · Nguyễn Việt Hoàng (11230539) · Nguyễn Tuấn Phong (11230580)<br />
-              <strong>Advisor:</strong> Nguyễn Mạnh Toàn &nbsp;|&nbsp; <strong>Dataset:</strong> MVTec AD (5 Categories · 1,267 Normal Train/Val · 584 Test Images)
+              <strong>Advisor:</strong> Nguyễn Mạnh Toàn &nbsp;|&nbsp; <strong>Dataset:</strong> MVTec AD (5 Categories · 1,267 Normal · 584 Test) &nbsp;|&nbsp; <strong>Repo:</strong> <code>github.com/KNV-DSEB/VISUAL-ANOMALY-INSPECTION</code>
             </div>
 
             <div class="sw-roadmap">
@@ -589,30 +589,30 @@
               <div class="box-red" style="display:flex;flex-direction:column;justify-content:space-between;">
                 <div>
                   <div class="sec-h">RQ1 · Paradigm Trade-offs <span class="sec-code">H1</span></div>
-                  <p style="font-size:12.6px;line-height:1.44;color:#27272a;">How do reconstruction (<code>autoencoder</code>), global boundary (<code>one_class</code>), and local patch memory (<code>patchcore</code>) compare in accuracy and deployment cost?</p>
+                  <p style="font-size:12.6px;line-height:1.44;color:#27272a;">How do reconstruction (CAE), global boundary (OC-SVM), and local patch memory (PatchCore) compare in accuracy and deployment cost?</p>
                 </div>
                 <div style="border-top:1px solid var(--hair);padding-top:8px;font-size:12.2px;color:var(--ink);">
-                  <strong>Hypothesis H1:</strong> Local mid-level patch matching avoids texture blurring (AE) and global spatial averaging (OC-SVM).
+                  <strong>Hypothesis H1:</strong> Local mid-level patch matching avoids texture blurring (CAE) and global spatial averaging (OC-SVM).
                 </div>
               </div>
 
               <div class="box-red" style="display:flex;flex-direction:column;justify-content:space-between;">
                 <div>
                   <div class="sec-h">RQ2 · Crop &amp; Threshold Audits <span class="sec-code">H2</span></div>
-                  <p style="font-size:12.6px;line-height:1.44;color:#27272a;">Does standard <code>256→224</code> center-cropping erase defect ground truth, and how stable is validation <code>P95</code> vs <code>P90</code> when <em>n</em><sub>val</sub> ≈ 50?</p>
+                  <p style="font-size:12.6px;line-height:1.44;color:#27272a;">Does standard <code>256→224</code> center-cropping truncate defect masks, and how stable and cost-effective is validation P95 vs. P80–P90?</p>
                 </div>
                 <div style="border-top:1px solid var(--hair);padding-top:8px;font-size:12.2px;color:var(--ink);">
-                  <strong>Hypothesis H2:</strong> Cropping truncates peripheral masks; <code>P95</code> exhibits high bootstrap variance on heavy-tailed categories.
+                  <strong>Hypothesis H2:</strong> Cropping truncates peripheral masks; P95 exhibits high bootstrap variance on heavy-tailed categories.
                 </div>
               </div>
 
               <div class="box-red" style="display:flex;flex-direction:column;justify-content:space-between;">
                 <div>
-                  <div class="sec-h">RQ3 · Few-Shot Diversity <span class="sec-code">H3</span></div>
-                  <p style="font-size:12.6px;line-height:1.44;color:#27272a;">At <em>N</em> = 10 normal images (7,840 patches/category), does raw patch multiplicity sustain PatchCore or does pose diversity govern?</p>
+                  <div class="sec-h">RQ3 · Cross-Paradigm Few-Shot <span class="sec-code">H3</span></div>
+                  <p style="font-size:12.6px;line-height:1.44;color:#27272a;">How does each paradigm degrade down to <em>N</em> = 10 normal images (7,840 raw patches/cat), and does patch count alone sustain PatchCore?</p>
                 </div>
                 <div style="border-top:1px solid var(--hair);padding-top:8px;font-size:12.2px;color:var(--ink);">
-                  <strong>Hypothesis H3:</strong> Correlated intra-image patches succeed on aligned parts but collapse on 360°-rotated parts (<code>screw</code>).
+                  <strong>Hypothesis H3:</strong> Correlated intra-image patches succeed on aligned parts but collapse on 360°-rotated parts (<em>screw</em>).
                 </div>
               </div>
             </div>
@@ -688,9 +688,9 @@
             <div class="grid-3" style="flex:1;">
               <div class="box" style="display:flex;flex-direction:column;justify-content:space-between;">
                 <div>
-                  <div class="sec-h">01. Conv Autoencoder <span class="sec-code">autoencoder</span></div>
-                  <div class="sw-step"><strong>Bottleneck:</strong> 4-stage CNN <code>[3,224,224] → [128,14,14]</code> (<code>base_ch=32</code>); bilinear upsampling + <code>3×3</code> conv.</div>
-                  <div class="sw-step"><strong>Loss &amp; Ckpt:</strong> 40 epochs (Adam <code>1e-3</code>), <code>MSE + 0.5·L1</code>, lowest val-loss checkpoint.</div>
+                  <div class="sec-h">01. Conv. Autoencoder <span class="sec-code">CAE</span></div>
+                  <div class="sw-step"><strong>Bottleneck:</strong> 4-stage CNN <code>[3,224,224] → [128,14,14]</code> (6:1 compression, <code>base_ch=32</code>); bilinear upsampling + <code>3×3</code> conv.</div>
+                  <div class="sw-step"><strong>Loss &amp; Ckpt:</strong> 40 epochs (AdamW <code>1e-3</code> + CosineLR), <code>MSE + 0.5·L1</code>, lowest val-loss checkpoint.</div>
                   <div class="sw-step"><strong>Scoring:</strong> Gaussian smooth (<code>σ=2.0</code>) on pixel error; image score = <code>top-2%</code> pixel mean.</div>
                 </div>
                 <div class="sw-fail"><strong>Structural Weakness:</strong> Blurs high-frequency textures (<em>carpet</em>) or reconstructs subtle defects too accurately.</div>
@@ -698,7 +698,7 @@
 
               <div class="box" style="display:flex;flex-direction:column;justify-content:space-between;">
                 <div>
-                  <div class="sec-h">02. Multi-Scale OC-SVM <span class="sec-code">one_class</span></div>
+                  <div class="sec-h">02. Multi-Scale OC-SVM <span class="sec-code">OC-SVM</span></div>
                   <div class="sw-step"><strong>Backbone:</strong> Frozen <code>WideResNet50-2</code> extracting <code>layer2 + layer3 + layer4</code>.</div>
                   <div class="sw-step"><strong>Global Pooling:</strong> Concatenated <code>GAP + GMP</code> per layer → L2-normalized <code>7,168</code>-dim descriptor.</div>
                   <div class="sw-step"><strong>Boundary:</strong> <code>StandardScaler</code> → <code>PCA(95%, 137–206d)</code> → RBF <code>OC-SVM(ν=0.05, γ='scale')</code>; <code>s(x) = -f(x)</code>.</div>
@@ -708,10 +708,10 @@
 
               <div class="box" style="border-width:2px;display:flex;flex-direction:column;justify-content:space-between;">
                 <div>
-                  <div class="sec-h">03. PatchCore Memory <span class="sec-code">patchcore / refined</span></div>
-                  <div class="sw-step"><strong>Patch Grid:</strong> Frozen <code>WideResNet50-2</code> (<code>layer2+3</code>) → <code>3×3</code> avg pool → <code>28×28</code> grid (<code>1,536</code>ch) → ortho proj (<code>384</code> | <code>512</code>).</div>
-                  <div class="sw-step"><strong>Coreset:</strong> <em>k</em>-Center Greedy subsampling of <code>130k–200k</code> patches → cap <code>10k</code> (10%) | <code>15k</code> (20% refined).</div>
-                  <div class="sw-step"><strong>Scoring:</strong> Density-reweighted <em>k</em>-NN (Eq. 6, <code>k=9</code> | <code>5</code>) → <code>224×224</code> Gaussian (<code>σ=4.0</code> | <code>3.5</code>).</div>
+                  <div class="sec-h">03. PatchCore Memory <span class="sec-code">PatchCore / PatchCore-R</span></div>
+                  <div class="sw-step"><strong>Patch Grid:</strong> Frozen <code>WideResNet50-2</code> (<code>layer2+3</code>) → <code>3×3</code> avg pool → <code>28×28</code> grid → col-norm random proj (<code>384</code> | <code>512</code>).</div>
+                  <div class="sw-step"><strong>Coreset:</strong> <em>k</em>-Center Greedy of <code>130k–200k</code> patches → cap <code>10k</code> | <code>15k</code>; <code>784</code> patches (10%) @ <em>N</em>=10.</div>
+                  <div class="sw-step"><strong>Scoring (PatchCore-R varies 4 params):</strong> Eq. 6 <em>k</em>-NN (<code>k=9</code> | <code>5</code>) → <code>224×224</code> Gaussian (<code>σ=4.0</code> | <code>3.5</code>).</div>
                 </div>
                 <div style="border-left:3.5px solid var(--emerald);background:#ecfdf5;padding:7px 10px;font-size:11.8px;line-height:1.35;color:#065f46;">
                   <strong>Advantage:</strong> Retains fine local patch geometry without representation collapse.
@@ -739,7 +739,7 @@
               <div class="sw-idx">05 / PART 2 · OVERALL BENCHMARK (RQ1)</div>
               <h1 class="sw-title">Cross-Paradigm Accuracy, Localization &amp; Deployment Frontier</h1>
             </div>
-            <span class="sw-tag">MEAN OVER 5 CATEGORIES · VAL P95</span>
+            <span class="sw-tag">MEAN OVER 5 CATEGORIES · VAL P95 · COLAB T4</span>
           </div>
 
           <div class="body" style="gap:14px;">
@@ -752,12 +752,12 @@
               <div class="box" style="border-top:4px solid var(--ink);">
                 <div class="cover-stat-lbl">Pixel Localization Winner</div>
                 <div class="big-num" style="margin:4px 0;">0.9291</div>
-                <div style="font-size:12px;color:var(--muted);">PatchCore PRO (Refined: <strong>0.9298</strong>) · +31.58% vs AE</div>
+                <div style="font-size:12px;color:var(--muted);">PatchCore PRO (PatchCore-R: <strong>0.9298</strong>) · +0.3158 vs CAE</div>
               </div>
               <div class="box" style="border-top:4px solid var(--red);">
                 <div class="cover-stat-lbl">Inference &amp; Storage Footprint</div>
                 <div class="big-num" style="margin:4px 0;">56.99 ms</div>
-                <div style="font-size:12px;color:var(--muted);">15.66 MB/cat · Refined drops FPR to <strong class="red">8.96%</strong> (29.92 MB)</div>
+                <div style="font-size:12px;color:var(--muted);">15.66 MB/cat · PatchCore-R drops FPR to <strong class="red">8.96%</strong> (29.92 MB)</div>
               </div>
             </div>
 
@@ -766,24 +766,24 @@
               <table class="st" style="font-size:12.8px;">
                 <thead>
                   <tr>
-                    <th>Method / Run</th><th>Img AUROC ↑</th><th>F1 (P95) ↑</th><th>Prec ↑</th><th>Recall ↑</th><th>FPR ↓</th><th>Pix AUROC ↑</th><th>Pix PRO ↑</th><th>ms/img ↓</th><th>MB/cat ↓</th><th>Fit (s) ↓</th>
+                    <th>Method / Variant</th><th>Img AUROC ↑</th><th>F1 (P95) ↑</th><th>Prec ↑</th><th>Recall ↑</th><th>FPR ↓</th><th>Pix AUROC ↑</th><th>Pix PRO ↑</th><th>ms/img ↓</th><th>MB/cat ↓</th><th>Fit (s) ↓</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td>autoencoder</td><td>0.6823</td><td>0.5212</td><td>0.8097</td><td>0.4734</td><td class="red">0.3295</td><td>0.7916</td><td>0.6133</td>
+                    <td>CAE</td><td>0.6823</td><td>0.5212</td><td>0.8097</td><td>0.4734</td><td class="red">0.3295</td><td>0.7916</td><td>0.6133</td>
                     <td class="ok">47.41</td><td class="ok">3.40</td><td>2410.60</td>
                   </tr>
                   <tr>
-                    <td>one_class</td><td>0.8046</td><td>0.7149</td><td>0.8022</td><td>0.7007</td><td>0.1972</td><td>—</td><td>—</td>
+                    <td>OC-SVM</td><td>0.8046</td><td>0.7149</td><td>0.8022</td><td>0.7007</td><td>0.1972</td><td>—</td><td>—</td>
                     <td>52.74</td><td>9.48</td><td class="ok">51.30</td>
                   </tr>
                   <tr class="win">
-                    <td>patchcore</td><td class="ok">0.9702</td><td class="ok">0.8692</td><td>0.9441</td><td class="ok">0.8296</td><td>0.1057</td><td class="ok">0.9820</td><td>0.9291</td>
+                    <td>PatchCore</td><td class="ok">0.9702</td><td class="ok">0.8692</td><td>0.9441</td><td class="ok">0.8296</td><td>0.1057</td><td class="ok">0.9820</td><td>0.9291</td>
                     <td>56.99</td><td>15.66</td><td>310.53</td>
                   </tr>
                   <tr>
-                    <td>patchcore_refined</td><td>0.9674</td><td>0.8519</td><td class="ok">0.9462</td><td>0.7974</td><td class="ok">0.0896</td><td>0.9819</td><td class="ok">0.9298</td>
+                    <td>PatchCore-R</td><td>0.9674</td><td>0.8519</td><td class="ok">0.9462</td><td>0.7974</td><td class="ok">0.0896</td><td>0.9819</td><td class="ok">0.9298</td>
                     <td>59.89</td><td>29.92</td><td>566.11</td>
                   </tr>
                 </tbody>
@@ -791,9 +791,9 @@
             </div>
 
             <div class="grid-3">
-              <div class="box-soft"><strong>H1 Confirmed:</strong> <code>patchcore</code> leads Image AUROC by <strong>+0.1656</strong> over OC-SVM and <strong>+0.2879</strong> over Autoencoder.</div>
-              <div class="box-soft"><strong>Fastest Fit vs Smallest Size:</strong> <code>one_class</code> fits in <strong>51.3 s</strong>; <code>autoencoder</code> is lightest (<strong>3.40 MB</strong>) yet fails on textures.</div>
-              <div class="box-soft"><strong>Refined Trade-off (I-02):</strong> 15k coreset + 512d lowers FPR to <strong>8.96%</strong> at ~2× memory &amp; slightly lower P95 recall.</div>
+              <div class="box-soft"><strong>H1 Supported:</strong> PatchCore leads Image AUROC by <strong>+0.1656</strong> over OC-SVM and <strong>+0.2879</strong> over CAE (vs. [4] ~99%: 80/20 split, D=384 bank, raw layer2+3).</div>
+              <div class="box-soft"><strong>Fastest Fit vs Smallest Size:</strong> OC-SVM fits in <strong>51.3 s</strong>; CAE is lightest (<strong>3.40 MB</strong>) yet fails on stochastic textures.</div>
+              <div class="box-soft"><strong>PatchCore-R Trade-off:</strong> 15k coreset + 512d + k=5 + σ=3.5 lowers FPR to <strong>8.96%</strong> at ~2× memory &amp; lower P95 recall.</div>
             </div>
           </div>
 
@@ -824,7 +824,7 @@
                 <div class="box" style="padding:10px 14px;">
                   <div class="sec-h">Per-Category Image AUROC &amp; Pixel PRO <span class="sec-code">IEEE Table II</span></div>
                   <table class="st" style="font-size:11.5px;">
-                    <thead><tr><th>Category</th><th>AE</th><th>OC-SVM</th><th>PatchCore</th><th>PC-Refined</th></tr></thead>
+                    <thead><tr><th>Category</th><th>CAE</th><th>OC-SVM</th><th>PatchCore</th><th>PatchCore-R</th></tr></thead>
                     <tbody>
                       <tr class="sub"><td colspan="5">Image-Level AUROC</td></tr>
                       <tr><td>bottle</td><td>0.8897</td><td>0.9623</td><td class="bold">1.0000</td><td class="bold">1.0000</td></tr>
@@ -844,9 +844,9 @@
 
                 <div class="box-red" style="padding:10px 14px;">
                   <ul class="sw-list" style="gap:4px;font-size:12px;">
-                    <li><strong>AE fails on stochastic textures:</strong> <em>carpet</em> drops to <strong class="red">0.4438</strong> AUROC / <strong class="red">0.320</strong> PRO.</li>
+                    <li><strong>CAE fails on stochastic textures:</strong> <em>carpet</em> normal weave yields higher residuals than smooth defects (<strong class="red">0.4438</strong> AUROC / <strong class="red">0.320</strong> PRO).</li>
                     <li><strong>OC-SVM fails on rotated objects:</strong> <em>screw</em> collapses to <strong class="red">0.4036</strong> (global pooling loses small scratches).</li>
-                    <li><strong>Refined PatchCore:</strong> Lifts <em>screw</em> F1 (<strong>0.6667 → 0.7128</strong>) &amp; PRO (0.9156 → 0.9227), but lowers <em>transistor</em> P95 recall (0.700 → 0.525).</li>
+                    <li><strong>PatchCore-R:</strong> Lifts <em>screw</em> F1 (<strong>0.6667 → 0.7128</strong>) &amp; PRO (0.916 → 0.923), but lowers <em>transistor</em> P95 recall (0.700 → 0.525).</li>
                   </ul>
                 </div>
               </div>
@@ -897,7 +897,7 @@
                   <li><strong>Zero Complete Erasure (0 / 403):</strong> Every defect image retains anomalous pixels after cropping, preserving image-level ground-truth validity.</li>
                   <li><strong>43 Border-Affected Masks (10.67%):</strong> Mean loss across affected masks is <strong>15.79%</strong> (1.69% across all 403).</li>
                   <li><strong>Transistor &amp; Screw Concentration:</strong> <strong>60.0%</strong> of <em>transistor/misplaced</em> and <strong>30.0%</strong> of <em>bent_lead</em> touch the crop border (up to 38.12% area lost); all 11 affected <em>screw</em> masks are <em>manipulated_front</em> (<strong>45.83%</strong>, up to 53.70% lost).</li>
-                  <li><strong>Diagnostic Link:</strong> Truncating peripheral pixels occurs on the exact categories where maintaining recall is hardest.</li>
+                  <li><strong>Diagnostic Link:</strong> While pixel masks stay aligned to the crop, image labels (<code>y=1</code>) remain fixed—stripping peripheral anomaly signal on the exact categories where recall is hardest.</li>
                 </ul>
               </div>
             </div>
@@ -929,24 +929,24 @@
               <div class="box" style="display:flex;flex-direction:column;justify-content:space-between;">
                 <div class="sec-h">P90 vs. P95 Operating Table <span class="sec-code">p90_vs_p95_comparison.csv</span></div>
                 <table class="st" style="font-size:11.3px;">
-                  <thead><tr><th>Run / Scope</th><th>Rec P90</th><th>FPR P90</th><th>Rec P95</th><th>FPR P95</th><th>ΔRec</th><th>σ(Rec P95)</th></tr></thead>
+                  <thead><tr><th>Run / Scope</th><th>Rec P90</th><th>FPR P90</th><th>Rec P95</th><th>FPR P95</th><th>ΔRec (pp)</th><th>σ(Rec P95, pp)</th></tr></thead>
                   <tbody>
-                    <tr><td>autoencoder (mean)</td><td>0.507</td><td>0.343</td><td>0.473</td><td>0.330</td><td>+0.034</td><td>0.034</td></tr>
-                    <tr><td>one_class (mean)</td><td>0.722</td><td>0.288</td><td>0.701</td><td>0.197</td><td>+0.021</td><td>0.031</td></tr>
-                    <tr><td>patchcore_ref. (mean)</td><td>0.845</td><td>0.170</td><td>0.797</td><td>0.090</td><td>+0.048</td><td>0.073</td></tr>
-                    <tr class="win"><td>patchcore (mean)</td><td class="ok">0.947</td><td>0.182</td><td>0.830</td><td>0.106</td><td class="ok">+0.118</td><td>0.087</td></tr>
-                    <tr class="alert"><td>PC: screw (n=64)</td><td>0.782</td><td>0.073</td><td>0.504</td><td>0.024</td><td class="ok">+0.277</td><td class="red">0.202</td></tr>
-                    <tr class="alert"><td>PC: transistor (n=43)</td><td>1.000</td><td>0.083</td><td>0.700</td><td>0.067</td><td class="ok">+0.300</td><td class="red">0.201</td></tr>
+                    <tr><td>CAE (mean)</td><td>0.507</td><td>0.343</td><td>0.473</td><td>0.330</td><td>+3.36</td><td>3.41</td></tr>
+                    <tr><td>OC-SVM (mean)</td><td>0.722</td><td>0.288</td><td>0.701</td><td>0.197</td><td>+2.13</td><td>3.07</td></tr>
+                    <tr><td>PatchCore-R (mean)</td><td>0.845</td><td>0.170</td><td>0.797</td><td>0.090</td><td>+4.81</td><td>7.27</td></tr>
+                    <tr class="win"><td>PatchCore (mean)</td><td class="ok">0.947</td><td>0.182</td><td>0.830</td><td>0.106</td><td class="ok">+11.77</td><td>8.71</td></tr>
+                    <tr class="alert"><td>PC: screw (n=64)</td><td>0.782</td><td>0.073</td><td>0.504</td><td>0.024</td><td class="ok">+27.73</td><td class="red">20.19</td></tr>
+                    <tr class="alert"><td>PC: transistor (n=43)</td><td>1.000</td><td>0.083</td><td>0.700</td><td>0.067</td><td class="ok">+30.00</td><td class="red">20.10</td></tr>
                   </tbody>
                 </table>
               </div>
 
               <div class="box-red" style="display:flex;flex-direction:column;justify-content:space-between;">
-                <div class="sec-h">Operating Point &amp; Cost Implications</div>
-                <ul class="sw-list">
-                  <li><strong>20% Recall Variance at P95:</strong> With only 42–64 normal val samples, <code>P95</code> tracks the top 2–3 points—causing 95% CIs of <strong>[16.8%, 80.7%]</strong> on <em>screw</em> (<strong class="red">σ=20.19%</strong>) &amp; <strong>[40%, 100%]</strong> on <em>transistor</em> (<strong class="red">σ=20.10%</strong>).</li>
-                  <li><strong>P90 Recall Gain vs. FPR Cost:</strong> Shifting PatchCore <code>P95 → P90</code> lifts mean Recall by <strong>+11.77%</strong> (82.96% → 94.73%, F1 0.8692 → <strong>0.9332</strong>) at <strong>+7.67%</strong> FPR (10.57% → 18.24%).</li>
-                  <li><strong>Factory Cost Rule:</strong> <code>P90</code> minimizes cost at <em>C</em><sub>FN</sub>/<em>C</em><sub>FP</sub> = 1 (<strong>0.0904</strong>); at 5×–10× miss penalties, <code>P80–P90</code> beats <code>P95</code>.</li>
+                <div class="sec-h">Calibration Shift &amp; Prevalence-Aware Cost</div>
+                <ul class="sw-list" style="font-size:12.0px;">
+                  <li><strong>1.5–2.5× Calibration Shift:</strong> Nominal P80/P90/P95/P99 (20/10/5/1%) yield test FPRs of 29.4/18.2/10.6/2.5% (<em>carpet</em> <strong class="red">25%</strong> @ P95); P95 std = <strong class="red">20.19 pp</strong> (<em>screw</em>) &amp; <strong class="red">20.10 pp</strong> (<em>transistor</em>).</li>
+                  <li><strong>P90 Recall vs. FPR:</strong> Shifting P95 → P90 lifts Recall <strong>+11.77 pp</strong> (F1 <strong>0.9332</strong>) at <strong>+7.67 pp</strong> FPR.</li>
+                  <li><strong>Post-Hoc Cost Reversal (π, <em>r</em>=10):</strong> P80–P90 wins on test split (π=69%), shifts to <strong>P92.5</strong> at π=5% (0.1752), and reverses to <strong class="ok">P99.5</strong> at π=1% (0.0510).</li>
                 </ul>
               </div>
             </div>
@@ -965,7 +965,7 @@
               <div class="sw-idx">09 / PART 4 · METHODOLOGICAL AUDIT 3 (RQ3)</div>
               <h1 class="sw-title">Patch Multiplicity Alone Does Not Guarantee Few-Shot Generalization</h1>
             </div>
-            <span class="sw-tag">N = 10 NORMAL · 7,840 PATCHES</span>
+            <span class="sw-tag">N = 10 · 7,840 RAW → 784 CORESET</span>
           </div>
 
           <div class="body">
@@ -974,7 +974,7 @@
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border-bottom:1px solid var(--hair);padding-bottom:12px;">
                   <div>
                     <div class="big-num red">-0.369</div>
-                    <div style="font-size:12px;color:var(--muted);margin-top:5px;line-height:1.35;"><strong style="color:var(--ink);">Screw AUROC collapse</strong> at <em>N</em> = 10 (0.9324 → 0.5632), despite 7,840 patches.</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:5px;line-height:1.35;"><strong style="color:var(--ink);">Screw AUROC collapse</strong> at <em>N</em> = 10 (0.9324 → 0.5632), despite 7,840 raw patches (784 coreset).</div>
                   </div>
                   <div>
                     <div class="big-num">-0.002</div>
@@ -993,19 +993,19 @@
                   </tbody>
                 </table>
 
-                <div style="font-size:12px;color:var(--muted);line-height:1.42;">
-                  At <em>N</em> = 10, PatchCore averages <strong>0.8793</strong> AUROC &amp; <strong>0.8862</strong> PRO—still ahead of full-data OC-SVM (0.8046) &amp; AE (0.6823), yet the mean hides severe category divergence.
+                <div style="font-size:11.6px;color:var(--muted);line-height:1.40;">
+                  <strong>All 3 Paradigms @ <em>N</em>=10:</strong> PatchCore (<strong>0.8793</strong>, PRO 0.8862) leads OC-SVM (0.8115, PCA≤9) &amp; CAE (0.6126; confounded by 40 vs. 440–640 gradient steps).
                 </div>
               </div>
 
               <div style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
                 <div class="fig-frame">
                   <img src="../../results/figures/fewshot_category_degradation.png" alt="Few-shot Category Degradation" style="max-height:265px;" />
-                  <div class="fig-cap"><strong>Figure 5.</strong> <em>Left:</em> PatchCore Image AUROC from <em>N</em>=10 to Full (<code>seed=42</code>). <em>Right:</em> Coreset 5-NN coverage radius vs. few-shot AUROC drop.</div>
+                  <div class="fig-cap"><strong>Figure 5.</strong> <em>Left:</em> PatchCore Image AUROC from <em>N</em>=10 to Full (<code>seed=42</code>). <em>Right:</em> Coreset 5-NN coverage radius vs. few-shot AUROC drop (<em>r</em><sub>eff</sub> = effective rank).</div>
                 </div>
 
-                <div class="box-red">
-                  <strong class="red">Mechanism Confirmed (H3):</strong> Intra-image patches (<code>10×28×28 = 7,840</code>) are spatially correlated, not independent draws. Because <em>screw</em> rotates 360° across 256 images, 10 references miss unseen angles—leaving high dispersion (<strong>10.85</strong>) and sparse coverage (<strong>6.97</strong>). <strong>Reference diversity governs few-shot accuracy.</strong>
+                <div class="box-red" style="font-size:11.5px;line-height:1.38;">
+                  <strong class="red">Consistent with H3 (Observational):</strong> <em>bottle</em> has lowest 5-NN radius (<strong>5.25</strong>, canonical views). Monochrome <em>screw</em> has lower linear rank (<em>r</em><sub>eff</sub>=49 &lt; <em>carpet</em> 59), yet disp (<strong>10.85</strong>) &amp; sparse 5-NN (<strong>6.97</strong>) reflect nonlinear 360° pose gaps with 784 coreset patches.
                 </div>
               </div>
             </div>
@@ -1047,10 +1047,10 @@
               </div>
 
               <div class="box">
-                <div class="sec-h">03. 1-Click Execution <span class="sec-code">COLAB + HF</span></div>
+                <div class="sec-h">03. Environment &amp; 1-Click Run <span class="sec-code">COLAB T4 + GITHUB</span></div>
                 <ul class="sw-list" style="font-size:12.2px;">
-                  <li><code>notebooks/colab_runner.ipynb</code> runs end-to-end T4 GPU training, evaluation, galleries, sensitivity &amp; 3 audits.</li>
-                  <li><code>scripts/predict_single.py</code> runs single-part CLI inference.</li>
+                  <li><code>notebooks/colab_runner.ipynb</code> runs end-to-end T4 GPU pipeline (Python 3.11, PyTorch, torchvision, scikit-learn, SciPy).</li>
+                  <li><code>scripts/predict_single.py</code> runs single-part CLI inference; public repo: <code>github.com/KNV-DSEB/VISUAL-ANOMALY-INSPECTION</code>.</li>
                   <li><code>scripts/deploy_hf_space.py</code> bundles UI, samples, CSVs &amp; checkpoints for Hugging Face Spaces.</li>
                 </ul>
               </div>
@@ -1146,30 +1146,29 @@ python scripts/audit_preprocessing_crop.py --download-masks-only &amp;&amp; pyth
           <div class="body" style="gap:14px;">
             <div class="grid-2" style="flex:1;">
               <div class="box-red">
-                <div class="sec-h">5 Honest Limitations <span class="sec-code">IEEE Section V-B</span></div>
+                <div class="sec-h">4 Methodological Limitations <span class="sec-code">IEEE Section VI-B</span></div>
                 <ul class="sw-list" style="gap:7px;">
-                  <li><strong>01. Single-Seed Few-Shot:</strong> Subsampling at <em>N</em> = 10..100 used <code>seed=42</code>; subset variance at <em>N</em> = 10 remains unmeasured.</li>
-                  <li><strong>02. Border Crop Truncation:</strong> Standard <code>256→224</code> center-crop clipped <strong class="red">10.67%</strong> (43/403) of defect masks (<em>transistor</em> 22.5%).</li>
-                  <li><strong>03. Small-Val Tail Noise:</strong> Empirical <code>P95</code> quantiles on <em>n</em><sub>val</sub> ∈ [42, 64] show <strong class="red">~20%</strong> recall std on heavy-tailed categories.</li>
-                  <li><strong>04. Full-Coreset Diversity Proxy:</strong> <em>L</em><sub>2</sub> dispersion &amp; 5-NN radii were computed on full coresets rather than per-<em>N</em> banks.</li>
-                  <li><strong>05. No Rotation Equivariance:</strong> Canonical CNN patches degrade sharply under 360° rotations when <em>N</em> is small (<em>screw</em>).</li>
+                  <li><strong>01. Single-Seed &amp; CAE Step Confounder:</strong> Runs at <em>N</em> = 10..100 used <code>seed=42</code>; fixed 40-epoch CAE ran 40 steps @ <em>N</em>=10 vs. 440–640 @ full.</li>
+                  <li><strong>02. Observational Diversity &amp; 784-Patch Cap:</strong> Diversity was not directly manipulated, radii came from full banks, and 0.10 subsampling retained 784 patches @ <em>N</em>=10.</li>
+                  <li><strong>03. Unablated Crop, Val Pool &amp; PatchCore Gaps:</strong> Few-shot used 42–64 val images (for AUROC/PRO); crop audit (<strong class="red">10.67%</strong>) lacked crop vs. no-crop metrics; [4] diffs unablated.</li>
+                  <li><strong>04. Baseline Capacity &amp; Calibration Shift:</strong> CAE has a 6:1 latent without SSIM, OC-SVM lacks localization, and P95 shows <strong class="red">~20 pp</strong> std + 1.5–2.5× test FPR inflation.</li>
                 </ul>
               </div>
 
               <div class="box">
-                <div class="sec-h">4 Concrete Future Improvements <span class="sec-code">IEEE Section V-C</span></div>
+                <div class="sec-h">4 Concrete Future Improvements <span class="sec-code">IEEE Section VI-B</span></div>
                 <ul class="sw-list" style="gap:8px;">
-                  <li><strong>01. Padding / Sliding-Window Inference:</strong> Aspect-preserving padding or full-resolution tiling to stop truncating edge defects.</li>
-                  <li><strong>02. Diversity-Maximizing Reference Selection:</strong> Multi-seed evaluation + image-level <em>k</em>-center normal selection &amp; rotation augmentation.</li>
-                  <li><strong>03. EVT / Conformal Calibration:</strong> Replace raw empirical <code>P95</code> quantiles with extreme-value tail modeling on small val sets.</li>
-                  <li><strong>04. Modern Baselines &amp; VisA:</strong> Benchmark normal-only distillation (RD4AD) and VLM prompting (WinCLIP) on VisA.</li>
+                  <li><strong>01. Multi-Seed, Matched Steps &amp; Diversity Interventions:</strong> Run ≥5 seeds, equalize CAE steps, and test image-level <em>k</em>-center + rotation aug on <em>screw</em>.</li>
+                  <li><strong>02. Padding &amp; 1,024-d PatchCore Ablations:</strong> Compare aspect-preserving padding vs. center-crop and isolate <em>D</em>=384 vs. 1,024-d differences.</li>
+                  <li><strong>03. EVT / Conformal Calibration:</strong> Close the 1.5–2.5× validation-to-test FPR shift under small normal pools.</li>
+                  <li><strong>04. Full 15-Class &amp; Modern Baselines:</strong> Extend to all 15 MVTec AD categories &amp; VisA alongside reverse distillation and WinCLIP.</li>
                 </ul>
               </div>
             </div>
 
             <div class="box-ink" style="display:flex;justify-content:space-between;align-items:center;gap:20px;">
-              <div style="font-size:12.8px;line-height:1.4;">
-                <strong style="color:#fca5a5;">TAKEAWAY:</strong> Under zero test leakage, <strong>PatchCore (0.9702 AUROC, 0.9291 PRO)</strong> outperforms Autoencoder &amp; OC-SVM decisively—and our three audits prove that <strong>crop geometry</strong>, <strong>operating-point calibration</strong>, and <strong>reference pose diversity</strong> dictate real-world reliability.
+              <div style="font-size:12.4px;line-height:1.4;">
+                <strong style="color:#fca5a5;">TAKEAWAY:</strong> Under zero test leakage, <strong>PatchCore (0.9702 AUROC, 0.9291 PRO; 0.8793 @ N=10)</strong> leads across regimes—while our audits highlight <strong>crop truncation</strong>, <strong>prevalence-aware calibration (π, <em>r</em>)</strong>, and consistency with <strong>normal pose coverage</strong>.
               </div>
               <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;white-space:nowrap;border-left:1px solid #52525b;padding-left:18px;">THANK YOU · Q&amp;A</div>
             </div>
@@ -1248,7 +1247,7 @@ python scripts/audit_preprocessing_crop.py --download-masks-only &amp;&amp; pyth
             <div class="grid-2">
               <div class="fig-frame">
                 <img src="../../results/figures/sample_sensitivity_curve.png" alt="Sample Sensitivity Curve" style="max-height:212px;" />
-                <div class="fig-cap"><strong>Figure B1.</strong> Mean 5-category curve across <em>N</em> ∈ {10..Full}: PatchCore at <em>N</em>=10 (0.8793 AUROC) exceeds full-data baselines.</div>
+                <div class="fig-cap"><strong>Figure B1.</strong> Cross-paradigm curves across <em>N</em> ∈ {10..Full} (CAE, OC-SVM, PatchCore): PatchCore leads at every <em>N</em> (0.8793 AUROC / 0.8862 PRO @ <em>N</em>=10).</div>
               </div>
               <div class="fig-frame">
                 <img src="../../results/figures/false_alarm_cost_patchcore.png" alt="False Alarm Cost Curve" style="max-height:212px;" />
@@ -1257,15 +1256,17 @@ python scripts/audit_preprocessing_crop.py --download-masks-only &amp;&amp; pyth
             </div>
 
             <div class="box" style="padding:10px 14px;">
-              <table class="st">
-                <thead><tr><th>Val Percentile</th><th>Mean Thr</th><th>FPR ↓</th><th>Recall ↑</th><th>Prec ↑</th><th>Mean F1 ↑</th><th>Cost (1×) ↓</th><th>Cost (5×) ↓</th><th>Cost (10×) ↓</th></tr></thead>
+              <table class="st" style="font-size:11.2px;">
+                <thead><tr><th>Percentile</th><th>FPR ↓</th><th>Recall ↑</th><th>F1 ↑</th><th>Test π=69% (1×)</th><th>Test π=69% (5×)</th><th>Test π=69% (10×)</th><th>Factory π=5% (10×)</th><th>Factory π=1% (10×)</th></tr></thead>
                 <tbody>
-                  <tr><td>P80.0</td><td>6.7057</td><td>29.35%</td><td class="ok">95.80%</td><td>88.32%</td><td>0.9152</td><td>0.1155</td><td class="ok">0.2410</td><td class="ok">0.3979</td></tr>
-                  <tr><td>P85.0</td><td>6.8136</td><td>24.58%</td><td>95.40%</td><td>89.99%</td><td>0.9229</td><td>0.1044</td><td>0.2417</td><td>0.4134</td></tr>
-                  <tr class="win"><td>P90.0 (Best F1)</td><td>7.0390</td><td>18.24%</td><td>94.73%</td><td>92.59%</td><td class="ok">0.9332</td><td class="ok">0.0904</td><td>0.2478</td><td>0.4445</td></tr>
-                  <tr><td>P92.5</td><td>7.1574</td><td>13.65%</td><td>90.88%</td><td>94.02%</td><td>0.9191</td><td>0.0998</td><td>0.3441</td><td>0.6496</td></tr>
-                  <tr><td>P95.0 (Baseline)</td><td>7.3661</td><td>10.57%</td><td>82.96%</td><td>94.41%</td><td>0.8692</td><td>0.1372</td><td>0.5624</td><td>1.0939</td></tr>
-                  <tr><td>P99.0</td><td>7.9488</td><td class="ok">2.54%</td><td>69.06%</td><td class="ok">97.26%</td><td>0.7516</td><td>0.1998</td><td>0.9636</td><td>1.9184</td></tr>
+                  <tr><td>P80.0</td><td>29.35%</td><td class="ok">95.80%</td><td>0.9152</td><td>0.1155</td><td class="ok">0.2410</td><td class="ok">0.3979</td><td>0.2998</td><td>0.2948</td></tr>
+                  <tr><td>P85.0</td><td>24.58%</td><td>95.40%</td><td>0.9229</td><td>0.1044</td><td>0.2417</td><td>0.4134</td><td>0.2565</td><td>0.2479</td></tr>
+                  <tr class="win"><td>P90.0 (Best F1)</td><td>18.24%</td><td>94.73%</td><td class="ok">0.9332</td><td class="ok">0.0904</td><td>0.2478</td><td>0.4445</td><td>0.1996</td><td>0.1858</td></tr>
+                  <tr><td>P92.5</td><td>13.65%</td><td>90.88%</td><td>0.9191</td><td>0.0998</td><td>0.3441</td><td>0.6496</td><td class="ok">0.1752</td><td>0.1442</td></tr>
+                  <tr><td>P95.0 (Baseline)</td><td>10.57%</td><td>82.96%</td><td>0.8692</td><td>0.1372</td><td>0.5624</td><td>1.0939</td><td>0.1856</td><td>0.1217</td></tr>
+                  <tr><td>P97.5</td><td>6.74%</td><td>73.19%</td><td>0.7914</td><td>0.1844</td><td>0.8459</td><td>1.6728</td><td>0.1981</td><td>0.0935</td></tr>
+                  <tr><td>P99.0</td><td>2.54%</td><td>69.06%</td><td>0.7516</td><td>0.1998</td><td>0.9636</td><td>1.9184</td><td>0.1788</td><td>0.0561</td></tr>
+                  <tr><td>P99.5</td><td class="ok">1.92%</td><td>67.95%</td><td>0.7428</td><td>0.2048</td><td>0.9949</td><td>1.9825</td><td>0.1785</td><td class="ok">0.0510</td></tr>
                 </tbody>
               </table>
             </div>

@@ -41,8 +41,7 @@
 \vn{Nguyễn Việt Hoàng} (11230539),
 \vn{Nguyễn Tuấn Phong} (11230580)
 }
-\IEEEauthorblockA{Computer Vision Course Project (Topic 2) $\cdot$ Advisor: \vn{Nguyễn Mạnh Toàn}\\
-Code: \url{https://github.com/KNV-DSEB/VISUAL-ANOMALY-INSPECTION}}
+\IEEEauthorblockA{Computer Vision Course Project (Topic 2) $\cdot$ Advisor: \vn{Nguyễn Mạnh Toàn}}
 }
 
 \maketitle
@@ -111,7 +110,10 @@ Image-level ranking is measured via threshold-free \textbf{Image AUROC}, alongsi
 
 For \textbf{RQ2}, we audit all $403$ ground-truth masks before ($256\times 256$) and after ($224\times 224$) cropping. We run $B=1{,}000$ bootstrap resamples~\cite{efron1994introduction} of normal validation scores ($n_{\text{val}} \in [42, 64]$) at P90 and P95 to obtain standard deviations and $95\%$ confidence intervals (CIs). As a \emph{post-hoc operating-point sensitivity analysis} (thresholds $\tau_c(p)$ are derived strictly from normal validation data and never tuned on test labels), we evaluate both test-split normalized cost and prevalence-weighted expected cost over all eight percentiles $p \in \{80, 85, 90, 92.5, 95, 97.5, 99, 99.5\}$:
 \begin{equation}
-C_{\text{test}}(p; r) = \frac{\mathrm{FP} + r \cdot \mathrm{FN}}{N_{\text{test}}}, \quad E[C(p; r, \pi)] = (1-\pi)\,\mathrm{FPR} + \pi r (1-\mathrm{Recall}),
+\begin{aligned}
+C_{\text{test}}(p; r) &= \frac{\mathrm{FP} + r \cdot \mathrm{FN}}{N_{\text{test}}}, \\
+E[C(p; r, \pi)] &= (1-\pi)\,\mathrm{FPR} + \pi r\,(1-\mathrm{Recall}),
+\end{aligned}
 \label{eq:cost}
 \end{equation}
 where $r = c_{\text{FN}}/c_{\text{FP}} \in \{1, 5, 10\}$ and $\pi$ denotes defect prevalence ($\pi_{\text{test}} = 403/584 \approx 69\%$ on MVTec AD test splits vs.\ realistic factory rates $\pi \in \{1\%, 5\%\}$). Note that $C_{\text{test}}$ equals $E[C(p; r, \pi_{\text{test}})]$ evaluated on observed test counts.
@@ -196,7 +198,7 @@ Auditing all $403$ ground-truth defect masks under $256 \rightarrow 224$ center-
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/preprocessing_crop_audit.png}
-\caption{Ground-truth mask audit under $256 \rightarrow 224$ center-cropping across $403$ defect images: border-affected fraction (left) and mean area lost (right).}
+\caption{Ground-truth mask audit under $256 \rightarrow 224$ center-cropping across $403$ defect images: border-affected fraction (top) and mean area lost (bottom).}
 \label{fig:crop_audit}
 \end{figure}
 
@@ -209,14 +211,14 @@ Although shifting from P95 to P90 lowers thresholds monotonically, the marginal 
 
 \begin{table}[!htbp]
 \centering
-\caption{P90 vs.\ P95 Operating Trade-off and P95 Bootstrap Recall Std}
+\caption{P90 vs.\ P95 Operating Trade-off and P95 Bootstrap Recall Std (PC: PatchCore)}
 \label{tab:p90_p95}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
-\textbf{Run / Scope} & \multicolumn{2}{c}{\textbf{P90}} & \multicolumn{2}{c}{\textbf{P95}} & \textbf{$\Delta$Rec} & \textbf{$\Delta$FPR} & \textbf{Rec Std} \\
+\textbf{Run / Scope} & \multicolumn{2}{c}{\textbf{P90}} & \multicolumn{2}{c}{\textbf{P95}} & $\boldsymbol{\Delta}$\textbf{Rec} & $\boldsymbol{\Delta}$\textbf{FPR} & \textbf{Rec Std} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
  & \textbf{Rec} & \textbf{FPR} & \textbf{Rec} & \textbf{FPR} & \textbf{(pp)} & \textbf{(pp)} & \textbf{(P95, pp)} \\
 \midrule
@@ -246,7 +248,7 @@ PatchCore (mean)   & 0.947 & 0.182 & 0.830 & 0.106 & +11.77 & +7.67  & 8.71 \\
 \toprule
  & & & & \multicolumn{3}{c}{\textbf{Test Split ($\pi\approx 69\%$)}} & \multicolumn{2}{c}{\textbf{Factory ($r=10$)}} \\
 \cmidrule(lr){5-7} \cmidrule(lr){8-9}
-\textbf{Pct.} & \textbf{FPR}$\downarrow$ & \textbf{Rec}$\uparrow$ & \textbf{F1}$\uparrow$ & \textbf{$r=1$}$\downarrow$ & \textbf{$r=5$}$\downarrow$ & \textbf{$r=10$}$\downarrow$ & \textbf{$\pi=5\%$}$\downarrow$ & \textbf{$\pi=1\%$}$\downarrow$ \\
+\textbf{Pct.} & \textbf{FPR}$\downarrow$ & \textbf{Rec}$\uparrow$ & \textbf{F1}$\uparrow$ & $\boldsymbol{r=1}$$\downarrow$ & $\boldsymbol{r=5}$$\downarrow$ & $\boldsymbol{r=10}$$\downarrow$ & $\boldsymbol{\pi=5\%}$$\downarrow$ & $\boldsymbol{\pi=1\%}$$\downarrow$ \\
 \midrule
 P80.0 & 0.2935 & \textbf{0.9580} & 0.9152 & 0.1155 & \textbf{0.2410} & \textbf{0.3979} & 0.2998 & 0.2948 \\
 P85.0 & 0.2458 & 0.9540 & 0.9229 & 0.1044 & 0.2417 & 0.4134 & 0.2565 & 0.2479 \\
@@ -271,7 +273,7 @@ P99.5 & \textbf{0.0192} & 0.6795 & 0.7428 & 0.2048 & 0.9949 & 1.9825 & 0.1785 & 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/false_alarm_cost_patchcore.png}
-\caption{PatchCore mean operating rates (left) and post-hoc expected inspection cost across test ($\pi\approx 69\%$) and factory ($\pi \in \{1\%, 5\%\}$) defect prevalences (right).}
+\caption{PatchCore mean operating rates (top) and post-hoc expected inspection cost across test ($\pi\approx 69\%$) and factory ($\pi \in \{1\%, 5\%\}$) defect prevalences (bottom).}
 \label{fig:cost_curve}
 \end{figure}
 
@@ -299,14 +301,14 @@ Full    & 0.6770$^\dagger$ & 0.6059$^\dagger$ & 0.8046 & \textbf{0.9702} & \text
 \bottomrule
 \end{tabular}%
 }
-\vspace{1pt}
-\raggedright\tiny{$^\dagger$CAE sensitivity full re-run ($0.6770$ vs.\ $0.6823$ main run due to GPU training nondeterminism).}
+\par\vspace{2pt}
+{\raggedright\scriptsize $^\dagger$CAE sensitivity full re-run ($0.6770$ vs.\ $0.6823$ main run due to GPU training nondeterminism).\par}
 \end{table}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/sample_sensitivity_curve.png}
-\caption{Cross-paradigm few-shot mean Image AUROC (left) and Pixel PRO (right) across $N \in \{10, 25, 50, 100, \text{full}\}$ normal training images.}
+\caption{Cross-paradigm few-shot mean Image AUROC (top) and Pixel PRO (bottom) across $N \in \{10, 25, 50, 100, \text{full}\}$ normal training images.}
 \label{fig:cross_sensitivity}
 \end{figure}
 
@@ -314,14 +316,14 @@ Decomposing $N=10$ results by category (Table~\ref{tab:fewshot}, Fig.~\ref{fig:f
 
 \begin{table}[!htbp]
 \centering
-\caption{Per-Category $N=10$ Comparison and PatchCore Coreset Geometry}
+\caption{Per-Category $N=10$ Image AUROC and PatchCore (PC) Coreset Geometry}
 \label{tab:fewshot}
 \scriptsize
 \setlength{\tabcolsep}{2.0pt}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lcccccccc@{}}
 \toprule
-\textbf{Category} & \textbf{CAE} & \textbf{OC-SVM} & \textbf{PC} & \textbf{PC} & \textbf{PC} & \textbf{Bank} & \textbf{$r_{\text{eff}}$} & \textbf{5-NN} \\
+\textbf{Category} & \textbf{CAE} & \textbf{OC-SVM} & \textbf{PC} & \textbf{PC} & \textbf{PC} & \textbf{Bank} & $\boldsymbol{r_{\text{eff}}}$ & \textbf{5-NN} \\
  & \textbf{(N=10)} & \textbf{(N=10)} & \textbf{(N=10)} & \textbf{(Full)} & \textbf{Drop} & \textbf{Disp.} & & \textbf{Rad.} \\
 \midrule
 \textit{bottle}     & 0.7032 & 0.9270 & 0.9984 & 1.0000 & 0.0016 & 9.36  & 35 & 5.25 \\

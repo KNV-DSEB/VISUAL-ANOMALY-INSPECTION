@@ -5,7 +5,7 @@
 ## 1. Baseline Quantitative Results (MS-01)
 
 ### Bảng 1: So sánh tổng thể 3 phương pháp mức ảnh và chi phí suy luận (Mean trên 5 categories)
-*(Nguồn dữ liệu: [results/metrics/main_comparison_table.csv](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/results/metrics/main_comparison_table.csv))*
+*(Nguồn dữ liệu: [`results/metrics/main_comparison_table.csv`](../../results/metrics/main_comparison_table.csv))*
 
 | Run / Method | Image AUROC $\uparrow$ | F1 (Val P95) $\uparrow$ | Precision $\uparrow$ | Recall $\uparrow$ | FPR $\downarrow$ | Accuracy $\uparrow$ | Pixel AUROC $\uparrow$ | Pixel PRO $\uparrow$ | Latency (ms/img) $\downarrow$ | Mean Artifact (MB) $\downarrow$ | Total Fit (s) $\downarrow$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -27,7 +27,7 @@
 | **Mean** | 0.6823 | 0.5212 | 0.8046 | 0.7149 | **0.9702** | **0.8692** | 0.9674 | 0.8519 |
 
 ### Bảng 3: Kết quả định vị lỗi mức điểm ảnh theo từng Category (L-01)
-*(Nguồn dữ liệu: [results/metrics/pixel_localization_table.csv](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/results/metrics/pixel_localization_table.csv))*
+*(Nguồn dữ liệu: [`results/metrics/pixel_localization_table.csv`](../../results/metrics/pixel_localization_table.csv))*
 
 | Category | AE Pixel AUROC | AE Pixel PRO | PatchCore Pixel AUROC | PatchCore Pixel PRO | PatchCore Refined Pixel AUROC | PatchCore Refined Pixel PRO | Nhận xét thực nghiệm |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -50,7 +50,7 @@
    - *Cách khắc phục:* Kết quả này là bằng chứng thực nghiệm đắt giá giải thích vì sao cần giữ lại lưới đặc trưng cục bộ cấp độ patch (`PatchCore`) thay vì gộp toàn cục (`One-Class SVM`).
 3. **Vấn đề 3 — Độ lệch giữa ngưỡng phân vị `P95` trên tập Validation nhỏ (42–64 mẫu) và tỷ lệ Recall trên `screw`:**
    - *Hiện tượng:* Tại ngưỡng mặc định `P95`, `PatchCore` đạt `Precision = 98.36%`, `FPR = 2.44%` nhưng `Recall = 50.42%` trên `screw` (F1 = `0.6667`).
-   - *Cách khắc phục:* Trong phân tích chi phí `I-01` ([results/metrics/false_alarm_cost.csv](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/results/metrics/false_alarm_cost.csv)), khi dịch điểm vận hành của PatchCore xuống `P90`, `Recall` trên `screw` tăng vọt lên **78.15%** (`F1 = 0.8651`), nâng `Mean F1` toàn bộ 5 categories từ `0.8692` lên **0.9332** với chi phí kỳ vọng thấp nhất!
+   - *Cách khắc phục:* Trong phân tích chi phí `I-01` ([`results/metrics/false_alarm_cost.csv`](../../results/metrics/false_alarm_cost.csv)), khi dịch điểm vận hành của PatchCore xuống `P90`, `Recall` trên `screw` tăng vọt lên **78.15%** (`F1 = 0.8651`), nâng `Mean F1` toàn bộ 5 categories từ `0.8692` lên **0.9332** với chi phí kỳ vọng thấp nhất!
 
 ---
 

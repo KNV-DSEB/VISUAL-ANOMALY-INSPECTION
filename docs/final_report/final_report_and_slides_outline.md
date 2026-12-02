@@ -1,13 +1,13 @@
-# Final Report (6–8 Pages) & 15-Minute Presentation Guide — With Official Experimental Numbers (F-02, F-03)
+# Final Report (IEEE Conference Format) & 15-Minute Presentation Guide (F-02, F-03)
 
-Tài liệu này tổng hợp đầy đủ **số liệu thực nghiệm chính thức** từ thư mục [results/metrics/](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/results/metrics/main_comparison_table.csv) và [results/figures/](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/results/figures/sample_sensitivity_curve.png) để nhóm đưa trực tiếp vào bài báo cáo cuối kỳ 6–8 trang và bộ Slide thuyết trình 15 phút.
+Tài liệu này tổng hợp **số liệu thực nghiệm chính thức** từ [`results/metrics/`](../../results/metrics/main_comparison_table.csv) và [`results/figures/`](../../results/figures/sample_sensitivity_curve.png), đồng bộ hoàn toàn với bản báo cáo IEEE LaTeX chính thức tại [`docs/final_report/ieee_latex/main.tex`](ieee_latex/main.tex) và khung thuyết trình 15 phút (5 phần, tiếng Anh).
 
 ---
 
 ## Phần 1: Các Bảng Số Liệu Chính Thức Dùng Cho Báo Cáo & Slide
 
 ### 1. Bảng so sánh tổng thể (Main Comparison — E-02 & I-02)
-*(Trung bình trên 5 categories: `bottle`, `carpet`, `leather`, `screw`, `transistor` tại ngưỡng chuẩn Validation P95)*
+*(Trung bình trên 5 categories: `bottle`, `carpet`, `leather`, `screw`, `transistor` tại ngưỡng chuẩn Validation `P95`)*
 
 | Method | Image AUROC $\uparrow$ | F1 (P95) $\uparrow$ | Precision $\uparrow$ | Recall $\uparrow$ | FPR $\downarrow$ | Pixel AUROC $\uparrow$ | Pixel PRO $\uparrow$ | Latency (ms/img) $\downarrow$ | Artifact (MB/cat) $\downarrow$ | Fit Time (s) $\downarrow$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -17,7 +17,7 @@ Tài liệu này tổng hợp đầy đủ **số liệu thực nghiệm chính 
 | **PatchCore (Refined — I-02)** | 0.9674 | 0.8519 | **0.9462** | 0.7974 | **0.0896** | 0.9819 | **0.9298** | 59.89 | 29.92 | 566.11 |
 
 ### 2. Bảng độ nhạy theo số lượng mẫu huấn luyện Normal (Sample-Count Sensitivity — I-01)
-*(Nguồn: [results/metrics/sample_sensitivity.csv](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/results/metrics/sample_sensitivity.csv) & [results/figures/sample_sensitivity_curve.png](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/results/figures/sample_sensitivity_curve.png))*
+*(Nguồn: [`results/metrics/sample_sensitivity.csv`](../../results/metrics/sample_sensitivity.csv) & [`results/figures/sample_sensitivity_curve.png`](../../results/figures/sample_sensitivity_curve.png))*
 
 | Số mẫu Normal / Category ($N$) | AE Image AUROC | AE Pixel PRO | OC-SVM Image AUROC | PatchCore Image AUROC | PatchCore Pixel AUROC | PatchCore Pixel PRO |
 |---|---:|---:|---:|---:|---:|---:|
@@ -28,11 +28,11 @@ Tài liệu này tổng hợp đầy đủ **số liệu thực nghiệm chính 
 | **Full ($\approx 167\text{–}256$ mẫu)** | 0.6770 | 0.6059 | 0.8046 | **0.9702** | **0.9820** | **0.9291** |
 
 > [!TIP]
-> **Insight quan trọng cho Báo cáo & Thuyết trình:**
-> Ngay cả khi chỉ có **10 bức ảnh normal mỗi category ($N=10$)**, `PatchCore` vẫn đạt **`Image AUROC = 0.8793`**, **`Pixel AUROC = 0.9662`** và **`Pixel PRO = 0.8862`** — vượt xa `Autoencoder` được huấn luyện trên toàn bộ dữ liệu (`Image AUROC = 0.6823`, `Pixel PRO = 0.6133`)! Lý do là 10 bức ảnh normal đã cung cấp $10 \times 28 \times 28 = 7.840$ patch cục bộ có đặc trưng tiền huấn luyện giàu ngữ nghĩa.
+> **Insight quan trọng về Few-Shot Diversity (RQ3 — đã cập nhật khớp `main.tex`):**
+> Ở mức trung bình, với $N=10$ ảnh normal ($10 \times 28 \times 28 = 7.840$ patch/category), `PatchCore` vẫn đạt `Image AUROC = 0.8793` và `Pixel PRO = 0.8862` — vượt `Autoencoder` và `One-Class SVM` chạy trên toàn bộ dữ liệu. Tuy nhiên, phân rã theo category cho thấy **số lượng patch thô không quyết định hoàn toàn hiệu năng few-shot**: do các patch trong cùng một ảnh có tương quan không gian, nhóm bề mặt ít biến thiên tư thế (`bottle`: `-0.0016`, `leather`: `-0.0020`, `carpet`: `-0.0221`) gần như không suy giảm ở $N=10$, trong khi vật thể xoay $360^\circ$ (`screw`) sụp đổ `-0.3691` AUROC (`0.9324` $\rightarrow$ `0.5632`) vì 10 ảnh tham chiếu không phủ hết các góc xoay trên đa tạp normal.
 
 ### 3. Bảng phân tích chi phí Báo động giả vs. Bỏ lọt lỗi trên PatchCore (False-Alarm Cost Trade-off — I-01)
-*(Nguồn: [results/metrics/false_alarm_cost.csv](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/results/metrics/false_alarm_cost.csv) — Trung bình trên 5 categories)*
+*(Nguồn: [`results/metrics/false_alarm_cost.csv`](../../results/metrics/false_alarm_cost.csv) — Trung bình trên 5 categories)*
 
 | Validation Percentile | Mean Threshold | FPR (False Alarm) $\downarrow$ | Defect Recall (TPR) $\uparrow$ | Precision $\uparrow$ | Mean F1 $\uparrow$ | Cost ($C_{\text{FN}}/C_{\text{FP}} = 1$) $\downarrow$ | Cost ($C_{\text{FN}}/C_{\text{FP}} = 5$) $\downarrow$ | Cost ($C_{\text{FN}}/C_{\text{FP}} = 10$) $\downarrow$ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -44,31 +44,61 @@ Tài liệu này tổng hợp đầy đủ **số liệu thực nghiệm chính 
 | **P97.5** | 7.7094 | 6.74% | 73.19% | 96.17% | 0.7914 | 0.1844 | 0.8459 | 1.6728 |
 | **P99.0** | 7.9488 | **2.54%** | 69.06% | **97.26%** | 0.7516 | 0.1998 | 0.9636 | 1.9184 |
 
+### 4. Tổng hợp 3 Kiểm định Chuyên sâu (Methodological Audits — `main.tex`)
+
+#### Audit 1: Kiểm định cắt mép Ground-Truth Mask dưới `Resize(256) + CenterCrop(224)`
+*(Nguồn: [`results/metrics/preprocessing_crop_audit.csv`](../../results/metrics/preprocessing_crop_audit.csv) & [`results/figures/preprocessing_crop_audit.png`](../../results/figures/preprocessing_crop_audit.png))*
+
+| Category | Defect Images | Border-Affected | % Affected | Completely Erased | Mean Area Loss (%) | Max Area Loss (%) |
+|---|---:|---:|---:|---:|---:|---:|
+| `bottle` | 63 | 4 | 6.35% | 0 | 0.59% | 14.32% |
+| `carpet` | 89 | 11 | 12.36% | 0 | 2.60% | 65.22% |
+| `leather` | 92 | 8 | 8.70% | 0 | 0.89% | 30.94% |
+| `screw` | 119 | 11 | 9.24% | 0 | 2.07% | 53.70% |
+| `transistor` | 40 | 9 | **22.50%** | 0 | 2.04% | 38.12% |
+| **Overall** | **403** | **43** | **10.67%** | **0** | **1.69%** | **65.22%** |
+
+#### Audit 2: Độ ổn định ngưỡng Validation (Bootstrap $B=1{,}000$) & Đánh đổi `P90` vs `P95`
+*(Nguồn: [`results/metrics/p90_vs_p95_comparison.csv`](../../results/metrics/p90_vs_p95_comparison.csv) & [`results/figures/threshold_stability_p90_p95.png`](../../results/figures/threshold_stability_p90_p95.png))*
+
+| Run / Scope | Recall (P90) | FPR (P90) | Recall (P95) | FPR (P95) | $\Delta$Rec (P90-95) | $\Delta$FPR (P90-95) | Rec Std (P95) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `autoencoder` (mean) | 0.507 | 0.343 | 0.473 | 0.330 | +0.034 | +0.013 | 0.034 |
+| `one_class` (mean) | 0.722 | 0.288 | 0.701 | 0.197 | +0.021 | +0.091 | 0.031 |
+| `patchcore_refined` (mean) | 0.845 | 0.170 | 0.797 | 0.090 | +0.048 | +0.080 | 0.073 |
+| `patchcore` (mean) | **0.947** | 0.182 | 0.830 | 0.106 | +0.118 | +0.077 | 0.087 |
+| *PatchCore: screw* ($n_{\text{val}}=64$) | 0.782 | 0.073 | 0.504 | 0.024 | +0.277 | +0.049 | **0.202** |
+| *PatchCore: transistor* ($n_{\text{val}}=43$) | 1.000 | 0.083 | 0.700 | 0.067 | +0.300 | +0.017 | **0.201** |
+
+#### Audit 3: Suy giảm Few-Shot ($N=10$ vs Full) & Độ đa dạng hình học Coreset
+*(Nguồn: [`results/metrics/fewshot_diversity_analysis.csv`](../../results/metrics/fewshot_diversity_analysis.csv) & [`results/figures/fewshot_category_degradation.png`](../../results/figures/fewshot_category_degradation.png))*
+
+| Category | AUROC ($N=10$) | AUROC (Full) | Drop (Full–10) | PRO ($N=10$) | Bank $L_2$ Dispersion | 5-NN Radius |
+|---|---:|---:|---:|---:|---:|---:|
+| `bottle` | 0.9984 | 1.0000 | 0.0016 | 0.9241 | 9.36 | 5.25 |
+| `carpet` | 0.9354 | 0.9575 | 0.0221 | 0.9102 | 6.75 | 5.93 |
+| `leather` | 0.9956 | 0.9976 | 0.0020 | 0.9643 | 6.38 | 5.53 |
+| `screw` | 0.5632 | 0.9324 | **0.3691** | 0.7428 | **10.85** | 6.97 |
+| `transistor` | 0.9038 | 0.9638 | 0.0600 | 0.8894 | 10.31 | **7.54** |
+
 ---
 
-## Phần 2: Cấu trúc Báo cáo cuối kỳ 6–8 trang (Conference Format)
+## Phần 2: Báo cáo cuối kỳ chuẩn Hội nghị IEEE (Final Report — F-02)
 
-1. **Abstract (~150–200 từ):**
-   - Nêu bài toán kiểm định ngoại quan công nghiệp khi hiếm mẫu lỗi; trình bày giao thức đánh giá thống nhất trên 5 categories MVTec AD cho 3 phương pháp (`Autoencoder`, `PatchCore`, `One-Class SVM`); tóm tắt kết quả định lượng: `PatchCore` dẫn đầu với `Image AUROC = 0.9702`, `Pixel AUROC = 0.9820`, `Pixel PRO = 0.9291` và duy trì `Pixel PRO = 0.8862` ngay cả khi chỉ dùng 10 ảnh normal/category.
-2. **Section 1: Introduction & Problem Formulation (0.75 trang)**
-3. **Section 2: Dataset & Experimental Protocol (0.75 trang)**
-4. **Section 3: Compared Anomaly Detection Methods (1.5 trang)**
-5. **Section 4: Quantitative Results & Localization Analysis (1.75 trang):**
-   - Đưa Bảng 1, Bảng 2, Bảng 3 và nhúng các hình Gallery từ `results/figures/gallery_*.png`.
-6. **Section 5: Extensions — Sample Sensitivity, Cost Analysis & Refinement (1.5 trang):**
-   - Đưa Bảng độ nhạy ít mẫu + hình `sample_sensitivity_curve.png` và Bảng chi phí báo động giả + hình `false_alarm_cost_patchcore.png`.
-   - Phân tích cấu hình tinh chỉnh `patchcore_refined` (giúp tăng F1 trên `screw` từ `0.6667` $\rightarrow$ `0.7128` và giảm FPR trung bình từ `10.57%` xuống `8.96%`) cùng hệ thống Demo Gradio 3 Tab.
-7. **Section 6: Limitations & Conclusion (0.5 trang)**
+Báo cáo chính thức đã được biên soạn đầy đủ bằng LaTeX theo mẫu `IEEEtran` tại:
+- Mã nguồn LaTeX: [`docs/final_report/ieee_latex/main.tex`](ieee_latex/main.tex) và [`references.bib`](ieee_latex/references.bib)
+- Gói Overleaf: [`docs/final_report/ieee_report_overleaf.zip`](ieee_report_overleaf.zip)
+
+Cấu trúc gồm: **Abstract**, **I. Introduction**, **II. Related Works**, **III. Methodology** (RQ1–RQ3 & H1–H3, Dataset & Zero-Leakage Protocol, 3 Architectures, Bootstrap & Diversity Metrics), **IV. Results** (Overall Comparison, Per-Category & Pixel Localization, Preprocessing Crop Audit, Threshold Stability P90 vs P95, Few-Shot Diversity), và **V. Discussion** (Hypothesis Evaluation, 5 Limitations, 4 Future Works).
 
 ---
 
-## Phần 3: Kịch bản Slide thuyết trình 15 phút cho 6 thành viên (F-03)
+## Phần 3: Kịch bản Thuyết trình 15 Phút — 5 Phần (English Slides, Tự chọn người nói — F-03)
 
-| Thời lượng | Người trình bày | Nội dung Slide | Điểm nhấn số liệu cần nói rõ |
+| Time | Section | Slides | Core Content & Key Metrics to Highlight |
 |---|---|---|---|
-| **0:00 – 2:30** | **1. Vũ** | **Bài toán, Dữ liệu MVTec AD & Giao thức Đánh giá** | 5 categories (1.267 ảnh train/val normal, 584 ảnh test); tách 20% `val` chọn ngưỡng `P95`, chống rò rỉ dữ liệu test 100%. |
-| **2:30 – 5:00** | **2. Vũ & Phong** | **Autoencoder & One-Class SVM** | Autoencoder (`Image AUROC = 0.6823`, nhanh nhất `47.4 ms`, nhẹ nhất `3.4 MB` nhưng yếu trên `carpet`); One-Class SVM (`Image AUROC = 0.8046`, fit chỉ `51s`, đạt `1.000` trên `leather` nhưng yếu trên `screw`). |
-| **5:00 – 7:30** | **3. Hoàng** | **PatchCore & Tinh chỉnh `I-02`** | `PatchCore` đạt `Image AUROC = 0.9702`, `bottle = 1.000`; bản `patchcore_refined` (tăng coreset 20%, $k=5$) nâng F1 trên category khó nhất `screw` từ `0.6667` lên `0.7128` và giảm FPR xuống `8.96%`. |
-| **7:30 – 10:00** | **4. Kiên** | **Phân tích Lỗi, Độ nhạy ít mẫu & Chi phí (`I-01`)** | Khi giảm về $N=10$ ảnh normal, PatchCore vẫn đạt `PRO = 0.8862`; phân tích chi phí chỉ ra hạ ngưỡng xuống `P90` giúp nâng Mean F1 từ `0.8692` lên `0.9332` và giảm chi phí kỳ vọng xuống thấp nhất. |
-| **10:00 – 12:30** | **5. Huy** | **Định vị vùng lỗi (`Pixel AUROC` vs. `PRO`) & Live Demo Gradio** | PatchCore đạt `Pixel AUROC = 0.9820`, `PRO = 0.9291` (vượt AE `+31.6% PRO`); chiếu Gallery 4 cột và **demo trực tiếp giao diện Gradio 3 Tab**. |
-| **12:30 – 15:00** | **6. Khánh** | **Hạn chế, Bài học Kỹ thuật & Kết luận** | Tổng kết đánh đổi Độ chính xác – Tốc độ – Dung lượng giữa 3 phương pháp, nêu hạn chế khi vật thể xoay (`screw`) và mở đầu Q&A. |
+| **0:00 – 3:00** | **Part 1** | **Slides 1–3** | **Problem Formulation, Dataset & Zero-Leakage Protocol:** Industrial label scarcity & open-set defects; Research Questions **RQ1–RQ3**; 5 MVTec AD categories (`1,267` normal train/val, `584` test = `181` good + `403` defect); shared `256→224` preprocessing, deterministic 80/20 normal-only split (`seed=42`), validation-only `P95` rule & automated schema guard. |
+| **3:00 – 6:00** | **Part 2** | **Slides 4–6** | **Three Unsupervised Paradigms & Core Benchmark Results (RQ1):** Mechanism comparison (`Autoencoder` vs `One-Class SVM` vs `PatchCore` & `patchcore_refined`); Main Comparison & Deployment Trade-off Table (`PatchCore`: `0.9702` Image AUROC, `0.9820` Pixel AUROC, `0.9291` PRO, `56.99 ms`, `15.66 MB`); Per-Category failures (`carpet` AE collapse `0.4438`, `screw` OC-SVM collapse `0.4036`) + `gallery_screw.png` & `patchcore_refined` trade-offs. |
+| **6:00 – 9:00** | **Part 3** | **Slides 7–8** | **Methodological Audits — Preprocessing & Threshold Validity (RQ2):** **Audit 1** (`preprocessing_crop_audit.png`): `0/403` erased masks, `43/403` (`10.67%`) border-truncated (`transistor` `22.50%`, `screw/manipulated_front` `45.83%`). **Audit 2** (`threshold_stability_p90_p95.png`): $B=1{,}000$ bootstrap reveals `P95` recall $\sigma \approx 20\%$ on `screw`/`transistor`; `P90` boosts mean Recall `+11.77%` (`82.96%→94.73%`, Mean F1 `0.8692→0.9332`) for `+7.67%` FPR + asymmetric factory cost curve (`C_FN/C_FP`). |
+| **9:00 – 12:00** | **Part 4** | **Slides 9–10** | **Few-Shot Reference Diversity & Reproducibility (RQ3):** **Audit 3** (`fewshot_category_degradation.png`): at $N=10$ (`7,840` patches/cat), `bottle` (`-0.0016`) & `leather` (`-0.0020`) stay stable while rotated `screw` collapses (`-0.3691`), explained by full coreset $L_2$ dispersion (`10.85`) & $5$-NN coverage radius (`6.97`). **Reproducibility Stack:** YAML configs (`configs/*.yaml`), 1-click Colab notebook, `pytest` test suite (19 collected: 14 CPU smoke/unit + 5 dataset-gated), HF Space deploy script. |
+| **12:00 – 15:00** | **Part 5** | **Live Demo + Slides 11–12** | **Live Gradio QA Demo (~2 min) + Limitations & Conclusion (~1 min):** Demonstrate **Tab 2 (3-Method Arena)** on a challenging defect & **Tab 3 (Cost Simulator)** slider (`C_FN/C_FP`). Summarize **5 honest limitations** (single-seed few-shot, `10.67%` border crop, small-val tail variance, full-coreset proxy, no rotation equivariance), **4 future directions**, and open Q&A (+ Backup Slides). |

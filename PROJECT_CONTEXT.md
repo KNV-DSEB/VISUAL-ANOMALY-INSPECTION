@@ -18,12 +18,12 @@ Extensions (secondary): pixel-level localization, sensitivity to #normal trainin
 Ownership changes require the user's approval.
 
 ## Phase
-All 5 implementation stages completed on branch `hoang_ver` and verified with `pytest`:
+All 5 implementation stages, full Colab GPU benchmarks, methodological audits, IEEE LaTeX final report, and Gradio demo staging are complete on branch `hoang_ver` and verified with `pytest`:
 1. Data pipeline & deterministic train subsampling (`D-01`, `D-02`).
 2. Evaluation harness with image metrics, `Pixel AUROC`, `PRO`, validation thresholds & false-alarm cost analysis (`E-01`, `L-01`).
 3. Three anomaly detection methods: Autoencoder (`AE-01..02`), PatchCore (`PC-01..02`), One-Class SVM (`OC-01..02`).
-4. Experiment scripts, gallery generation, sensitivity study, refined PatchCore config & Colab runner (`E-02..03`, `L-02`, `I-01..02`).
-5. Single-image CLI, 3-tab Gradio QA Dashboard (`DM-01`) & documentation/report templates (`docs/`, `README.md`).
+4. Experiment scripts, gallery generation, sensitivity study, refined PatchCore config (`E-02..03`, `L-02`, `I-01..02`), and 3 methodological audits (`audit_preprocessing_crop.py`, `audit_threshold_stability.py`, `analyze_fewshot_diversity.py`).
+5. Single-image CLI, 3-tab Gradio QA Dashboard (`DM-01`) + HF Space staging script (`deploy_hf_space.py`), and IEEE conference report (`docs/final_report/ieee_latex/main.tex`).
 
 ## Decisions made
 - Remote is `KNV-DSEB/VISUAL-ANOMALY-INSPECTION`.
@@ -31,11 +31,11 @@ All 5 implementation stages completed on branch `hoang_ver` and verified with `p
 - Preprocessing: resize 256, center-crop 224, ImageNet normalization; masks resized with nearest.
 - Validation: 20% of `train/good` (seed 42). Test set only for final reporting.
 - Dataset source: Hugging Face mirror `foersben/mvtec-ad`.
-- Threshold rule: P95 percentile of validation normal scores; asymmetric cost trade-off explored across validation percentiles in `I-01`.
+- Threshold rule: P95 percentile of validation normal scores; asymmetric cost trade-off explored across validation percentiles in `I-01` and `P90` vs `P95` bootstrap stability (`B=1,000`).
 - Localization metrics: both `Pixel AUROC` and `PRO` (integrated up to FPR = 0.3).
 - Backbone: `wide_resnet50_2` default on GPU, configurable to `resnet18` or `tiny_test` for lightweight local testing.
-- Demo UI: 3-tab Gradio dashboard (`demo/app.py`) deployable to Hugging Face Spaces.
+- Demo UI: 3-tab Gradio dashboard (`demo/app.py`) deployable to Hugging Face Spaces (`scripts/deploy_hf_space.py`).
 
 ## Next tasks
-1. Run `notebooks/colab_runner.ipynb` on Google Colab GPU to generate full benchmark artifacts and CSV/figure outputs.
-2. Populate final tables in `docs/milestone/` and `docs/final_report/` from `results/metrics/*.csv`.
+1. Final proofreading of `docs/final_report/ieee_latex/main.tex` before submission.
+2. Build and rehearse the 15-minute English presentation slides (5 parts).

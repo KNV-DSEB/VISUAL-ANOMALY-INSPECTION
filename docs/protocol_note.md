@@ -20,7 +20,7 @@ Dự án chọn **5 categories cố định** đại diện cho đầy đủ cá
 
 ## 2. Tiền xử lý ảnh và mặt nạ (Shared Preprocessing)
 
-Được định nghĩa tại [configs/protocol.yaml](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/configs/protocol.yaml) và thực thi tại [`build_transforms`](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/src/data/mvtec.py#L101-L115):
+Được định nghĩa tại [`configs/protocol.yaml`](../configs/protocol.yaml) và thực thi tại [`build_transforms`](../src/data/mvtec.py#L101-L115):
 - **Ảnh đầu vào (`image`):**
   1. `Resize(256, interpolation=BILINEAR)`
   2. `CenterCrop(224)` $\rightarrow$ kích thước chuẩn $[3, 224, 224]$

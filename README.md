@@ -18,7 +18,13 @@ We implement, validate, and compare three anomaly detection approaches trained *
 | **PatchCore (`patchcore`)** | **0.9702** | **0.8692** | 0.9441 | **0.8296** | 0.1057 | **0.9820** | 0.9291 | 56.99 | 15.66 |
 | **PatchCore Refined (`patchcore_refined`)** | 0.9674 | 0.8519 | **0.9462** | 0.7974 | **0.0896** | 0.9819 | **0.9298** | 59.89 | 29.92 |
 
-*(Full per-category tables, defect-type breakdowns, sample-count sensitivity curves, and false-alarm cost analyses are stored in [`results/metrics/`](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/results/metrics/main_comparison_table.csv) and [`results/figures/`](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/results/figures/sample_sensitivity_curve.png)).*
+*(Full per-category tables, defect-type breakdowns, sample-count sensitivity curves, false-alarm cost analyses, and methodological audit outputs are stored in [`results/metrics/`](results/metrics/main_comparison_table.csv) and [`results/figures/`](results/figures/sample_sensitivity_curve.png)).*
+
+### Key Methodological Audit Findings
+
+- **Preprocessing Center-Crop Audit ([`results/metrics/preprocessing_crop_audit.csv`](results/metrics/preprocessing_crop_audit.csv)):** `0/403` defect masks are completely erased under `Resize(256) + CenterCrop(224)`, while `43/403` (`10.67%`) experience partial border truncation (concentrated in `transistor` `22.50%` and `screw/manipulated_front` `45.83%`).
+- **Bootstrap Threshold Stability (`B=1,000`, [`results/metrics/p90_vs_p95_comparison.csv`](results/metrics/p90_vs_p95_comparison.csv)):** Small normal validation sets (`42–64` images) cause high `P95` recall variance on `screw` ($\sigma = 20.19\%$) and `transistor` ($\sigma = 20.10\%$); shifting `PatchCore` from `P95` to `P90` raises mean Recall from `82.96%` to `94.73%` (Mean F1 `0.8692` $\rightarrow$ `0.9332`) alongside an FPR increase from `10.57%` to `18.24%`.
+- **Few-Shot Reference Diversity ([`results/metrics/fewshot_diversity_analysis.csv`](results/metrics/fewshot_diversity_analysis.csv)):** At `N=10` normal images (`7,840` patches for every category), `PatchCore` maintains `0.8793` mean Image AUROC / `0.8862` PRO, with near-zero drop on aligned/stationary categories (`bottle`: `-0.0016`, `leather`: `-0.0020`) but a `-0.3691` AUROC collapse on rotated `screw` (`0.9324` $\rightarrow$ `0.5632`), demonstrating that normal-reference diversity and coreset coverage—not raw patch count—govern few-shot generalization.
 
 ---
 
@@ -46,12 +52,17 @@ VISUAL-ANOMALY-INSPECTION/
 │   ├── evaluate.py                    # Compute comparison tables, localization tables & error cases
 │   ├── generate_galleries.py          # Generate 4-column localization galleries (Input|GT|AE|PatchCore)
 │   ├── run_sensitivity.py             # Run sample-count sensitivity & false-alarm cost study
+│   ├── audit_preprocessing_crop.py    # Audit 256->224 center-crop truncation across GT masks
+│   ├── audit_threshold_stability.py   # Bootstrap P90/P95 threshold stability & CI comparison
+│   ├── analyze_fewshot_diversity.py   # Analyze few-shot drop vs. memory-bank geometric diversity
+│   ├── deploy_hf_space.py             # Stage & upload Gradio demo + checkpoints to HF Spaces
 │   └── predict_single.py              # Single-image inspection CLI entry point
 ├── demo/
-│   └── app.py                         # 3-Tab Gradio Industrial QA Dashboard
+│   ├── app.py                         # 3-Tab Gradio Industrial QA Dashboard
+│   └── sample_images/                 # Bundled MVTec AD sample images for instant demo inspection
 ├── notebooks/
 │   └── colab_runner.ipynb             # 1-click Google Colab GPU execution notebook
-├── docs/                              # Protocol specification, Proposal, Milestone & Final Report outlines
+├── docs/                              # Protocol note, Proposal, Milestone & IEEE report (final_report/ieee_latex/main.tex)
 ├── results/                           # Lightweight CSV metric tables & figures (committed to git)
 └── tests/                             # Fast, low-RAM unit & smoke tests (pytest)
 ```
@@ -74,7 +85,7 @@ python -m pytest -v
 ## 3. Running Full Experiments (Local GPU or Google Colab)
 
 ### Option A: Running on Google Colab (Recommended for Low-RAM / No-GPU Machines)
-Open [notebooks/colab_runner.ipynb](file:///d:/code/Python/DSEB_ex/ComputerVision/VISUAL-ANOMALY-INSPECTION/notebooks/colab_runner.ipynb) in Google Colab (Runtime $\rightarrow$ Change runtime type $\rightarrow$ **T4 GPU**) and click **Run all**.
+Open [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb) in Google Colab (Runtime $\rightarrow$ Change runtime type $\rightarrow$ **T4 GPU**) and click **Run all**.
 
 ### Option B: Running via CLI Commands
 ```bash
@@ -100,6 +111,11 @@ python scripts/generate_galleries.py --artifacts-dir artifacts --results-dir res
 
 # 6. Run normal-sample sensitivity & false-alarm cost trade-off analysis (I-01)
 python scripts/run_sensitivity.py --artifacts-dir artifacts --results-dir results
+
+# 7. Run methodological audits (crop truncation, bootstrap threshold stability, few-shot diversity)
+python scripts/audit_preprocessing_crop.py --results-dir results --download-masks-only
+python scripts/audit_threshold_stability.py --artifacts-dir artifacts --results-dir results
+python scripts/analyze_fewshot_diversity.py --artifacts-dir artifacts --results-dir results
 ```
 
 ---
@@ -123,5 +139,5 @@ Then open `http://127.0.0.1:7860` in your browser.
 
 ### Deploying to Hugging Face Spaces (So the Instructor Can Open Directly via Link)
 1. Create a new **Space** on [Hugging Face Spaces](https://huggingface.co/spaces) and select **Gradio** as the Space SDK.
-2. In your Space settings or `README.md` YAML header, set `app_file: demo/app.py`.
-3. Push this repository (along with `artifacts/checkpoints/autoencoder`, `artifacts/checkpoints/patchcore`, `artifacts/checkpoints/one_class` if using Git LFS on HF Spaces, or let the built-in sample gallery run automatically).
+2. Run `python scripts/deploy_hf_space.py --dry-run` to preview the staged Space bundle (`demo/app.py`, `demo/sample_images/`, `results/metrics/`, and trained checkpoints), then deploy with `python scripts/deploy_hf_space.py --repo-id <owner>/<space-name>`.
+3. Or push manually with `app_file: demo/app.py` in the Space `README.md` YAML header (built-in sample images and metrics load automatically).

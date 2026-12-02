@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slide Style Preview — Visual Anomaly Inspection (MVTec AD)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --shell-bg: #0b1120;
+      --shell-bar: rgba(15, 23, 42, 0.92);
+      --shell-border: rgba(148, 163, 184, 0.22);
+      --shell-text: #e2e8f0;
+      --shell-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--shell-bg);
+      color: var(--shell-text);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Top Control Bar */
+    .toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 54px;
+      background: var(--shell-bar);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--shell-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 100;
+      gap: 12px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .style-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(30, 41, 59, 0.7);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: rgba(51, 65, 85, 0.9);
+      color: #ffffff;
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #60a5fa;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.45);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.8);
+      color: #f1f5f9;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background: #334155;
+      border-color: #94a3b8;
+    }
+
+    .nav-btn.grid-active {
+      background: #ea580c;
+      border-color: #fb923c;
+      color: #ffffff;
+    }
+
+    .counter {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: var(--shell-muted);
+      padding: 0 4px;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    /* Stage */
+    .stage {
+      position: fixed;
+      top: 54px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .deck {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Single Slide Mode */
+    .slide-slot {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .slide-slot.active {
+      display: flex;
+    }
+
+    .slide-frame {
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    /* 2x2 Compare All Grid Mode */
+    .deck.grid-mode {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding: 4px;
+      max-width: 1520px;
+      max-height: 100%;
+    }
+
+    .deck.grid-mode .slide-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(30, 41, 59, 0.52);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 8px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+      overflow: hidden;
+    }
+
+    .deck.grid-mode .slide-slot:hover {
+      border-color: #60a5fa;
+      background: rgba(30, 41, 59, 0.78);
+    }
+
+    .grid-caption {
+      display: none;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+
+    .deck.grid-mode .grid-caption {
+      display: flex;
+    }
+
+    .grid-scaler {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Shared Slide Badge (Bottom-Right Palette Tag) */
+    .style-badge {
+      position: absolute;
+      right: 28px;
+      bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      z-index: 5;
+    }
+
+    .swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+    }
+
+    /* =========================================================
+       SLIDE 1 — OPTION 1: INDUSTRIAL PRECISION (GRADIO SYNC)
+       ========================================================= */
+    .s1 {
+      width: 1280px;
+      height: 720px;
+      background: #f6f8fb;
+      color: #0f172a;
+      font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+      padding: 36px 46px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .s1::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 7px;
+      background: linear-gradient(90deg, #0f294a 0%, #1d4ed8 65%, #ea580c 100%);
+    }
+
+    .s1-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    .s1-eyebrow {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #1d4ed8;
+      margin-bottom: 6px;
+    }
+
+    .s1-title {
+      font-size: 32px;
+      font-weight: 800;
+      color: #0f294a;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    .s1-subtitle {
+      font-size: 15px;
+      color: #475569;
+      margin-top: 6px;
+    }
+
+    .s1-tag {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fdba74;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .s1-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .s1-kpi {
+      background: #ffffff;
+      border: 1px solid #dde4ee;
+      border-radius: 12px;
+      padding: 15px 18px;
+      box-shadow: 0 4px 14px rgba(15, 41, 74, 0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .s1-kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+    }
+
+    .s1-kpi-val {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 800;
+      color: #1d4ed8;
+      margin-top: 3px;
+    }
+
+    .s1-kpi-val.orange {
+      color: #ea580c;
+    }
+
+    .s1-kpi-sub {
+      font-size: 12.5px;
+      color: #475569;
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    .s1-kpi-pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+
+    .s1-body {
+      display: grid;
+      grid-template-columns: 1.72fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .s1-card {
+      background: #ffffff;
+      border: 1px solid #dde4ee;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(15, 41, 74, 0.05);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .s1-card-head {
+      background: #eff6ff;
+      border-bottom: 1px solid #dde4ee;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #1e3a8a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .s1-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      flex: 1;
+    }
+
+    .s1-table th {
+      text-align: right;
+      padding: 11px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .s1-table th:first-child,
+    .s1-table td:first-child {
+      text-align: left;
+      padding-left: 16px;
+    }
+
+    .s1-table td {
+      text-align: right;
+      padding: 13px 12px;
+      border-bottom: 1px solid #edf2f7;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      color: #1e293b;
+    }
+
+    .s1-table td:first-child {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: #0f294a;
+    }
+
+    .s1-table tr.winner {
+      background: #eff6ff;
+    }
+
+    .s1-table tr.winner td {
+      font-weight: 700;
+      color: #0f294a;
+    }
+
+    .s1-best {
+      color: #1d4ed8 !important;
+      font-weight: 800 !important;
+    }
+
+    .s1-best-orange {
+      color: #ea580c !important;
+      font-weight: 800 !important;
+    }
+
+    .s1-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .s1-img-box {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      background: #ffffff;
+    }
+
+    .s1-img-box img {
+      width: 100%;
+      max-height: 208px;
+      object-fit: contain;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .s1-takeaway {
+      background: linear-gradient(135deg, #0f294a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      box-shadow: 0 6px 16px rgba(15, 41, 74, 0.22);
+    }
+
+    .s1-takeaway strong {
+      color: #fdba74;
+    }
+
+    .s1 .style-badge {
+      background: #ffffff;
+      color: #1e3a8a;
+      border: 1px solid #cbd5e1;
+    }
+
+    /* =========================================================
+       SLIDE 2 — OPTION 2: ACADEMIC CVPR / IEEE MINIMALIST
+       ========================================================= */
+    .s2 {
+      width: 1280px;
+      height: 720px;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: "IBM Plex Sans", "Inter", sans-serif;
+      padding: 34px 48px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .s2-top-rule {
+      border-top: 3px solid #0f294a;
+      padding-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 14px;
+    }
+
+    .s2-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #0284c7;
+      margin-bottom: 4px;
+    }
+
+    .s2-title {
+      font-size: 29px;
+      font-weight: 700;
+      color: #0f294a;
+      letter-spacing: -0.015em;
+    }
+
+    .s2-badge-top {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #0f294a;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 5px 11px;
+      border-radius: 4px;
+    }
+
+    .s2-grid {
+      display: grid;
+      grid-template-columns: 1.38fr 1fr;
+      gap: 28px;
+      align-items: center;
+      flex: 1;
+      padding-top: 10px;
+    }
+
+    .s2-fig-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .s2-fig-wrap {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 12px;
+      background: #ffffff;
+    }
+
+    .s2-fig-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .s2-fig-cap {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #475569;
+    }
+
+    .s2-fig-cap strong {
+      color: #0f294a;
+    }
+
+    .s2-right {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .s2-table-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f294a;
+      margin-bottom: 6px;
+    }
+
+    .s2-booktabs {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 2px solid #0f294a;
+      border-bottom: 2px solid #0f294a;
+      font-size: 12.5px;
+    }
+
+    .s2-booktabs th {
+      padding: 7px 6px;
+      text-align: right;
+      font-weight: 700;
+      color: #0f294a;
+      border-bottom: 1px solid #64748b;
+      font-size: 11.5px;
+    }
+
+    .s2-booktabs th:first-child,
+    .s2-booktabs td:first-child {
+      text-align: left;
+    }
+
+    .s2-booktabs td {
+      padding: 7px 6px;
+      text-align: right;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: #1e293b;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .s2-booktabs td:first-child {
+      font-family: "IBM Plex Sans", sans-serif;
+      font-weight: 600;
+    }
+
+    .s2-booktabs tr.highlight {
+      background: #f0f9ff;
+      font-weight: 700;
+    }
+
+    .s2-bullets {
+      background: #f8fafc;
+      border-left: 3.5px solid #0284c7;
+      padding: 13px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #1e293b;
+    }
+
+    .s2-bullets li {
+      margin-left: 16px;
+    }
+
+    .s2-bullets strong {
+      color: #0f294a;
+    }
+
+    .s2-footer-line {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .s2 .style-badge {
+      background: #f8fafc;
+      color: #0f294a;
+      border: 1px solid #cbd5e1;
+      bottom: 14px;
+    }
+
+    /* =========================================================
+       SLIDE 3 — OPTION 3: HIGH-CONTRAST DARK VISION LAB
+       ========================================================= */
+    .s3 {
+      width: 1280px;
+      height: 720px;
+      background: radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.14), transparent 42%),
+                  linear-gradient(145deg, #0b1220 0%, #0f172a 55%, #111c33 100%);
+      color: #f8fafc;
+      font-family: "Inter", sans-serif;
+      padding: 36px 46px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .s3-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .s3-eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 6px;
+    }
+
+    .s3-title {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+
+    .s3-sub {
+      font-size: 14.5px;
+      color: #94a3b8;
+      margin-top: 5px;
+    }
+
+    .s3-pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 6px 13px;
+      border-radius: 999px;
+    }
+
+    .s3-main {
+      display: grid;
+      grid-template-columns: 1.02fr 1.15fr;
+      gap: 24px;
+      align-items: stretch;
+      flex: 1;
+      margin-top: 16px;
+      margin-bottom: 10px;
+    }
+
+    .s3-glass {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .s3-card-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .s3-card-label span {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      color: #38bdf8;
+    }
+
+    .s3-gallery-frame {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .s3-gallery-frame img {
+      max-width: 100%;
+      max-height: 410px;
+      object-fit: contain;
+    }
+
+    .s3-gallery-note {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+
+    .s3-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .s3-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .s3-cat-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .s3-cat-name {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .s3-bar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .s3-bar-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .s3-bar-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .s3-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .s3-bar-fill.pc { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .s3-bar-fill.oc { background: #a855f7; }
+    .s3-bar-fill.ae { background: #f59e0b; }
+
+    .s3-bar-val {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      width: 48px;
+      text-align: right;
+      color: #cbd5e1;
+    }
+
+    .s3-legend {
+      display: flex;
+      gap: 16px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .s3-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .s3-amber-box {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 13px;
+      line-height: 1.48;
+      color: #fef3c7;
+    }
+
+    .s3-amber-box strong {
+      color: #fbbf24;
+    }
+
+    .s3 .style-badge {
+      background: rgba(15, 23, 42, 0.9);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    /* =========================================================
+       SLIDE 4 — OPTION 4: EDITORIAL SWISS GRID
+       ========================================================= */
+    .s4 {
+      width: 1280px;
+      height: 720px;
+      background: #faf9f6;
+      color: #111827;
+      font-family: "Inter", sans-serif;
+      padding: 34px 46px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .s4-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 2px solid #111827;
+      padding-bottom: 12px;
+    }
+
+    .s4-index {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #dc2626;
+      letter-spacing: 0.06em;
+    }
+
+    .s4-title {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 31px;
+      font-weight: 700;
+      color: #111827;
+      letter-spacing: -0.025em;
+      margin-top: 4px;
+    }
+
+    .s4-edition {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #111827;
+      border: 1.5px solid #111827;
+      padding: 5px 11px;
+      text-transform: uppercase;
+    }
+
+    .s4-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.28fr;
+      gap: 28px;
+      flex: 1;
+      padding-top: 18px;
+    }
+
+    .s4-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid #d4d4d8;
+      padding-right: 24px;
+    }
+
+    .s4-stat-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #d4d4d8;
+    }
+
+    .s4-big-num {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .s4-big-num.red { color: #dc2626; }
+    .s4-big-num.ink { color: #111827; }
+
+    .s4-stat-desc {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #52525b;
+      margin-top: 6px;
+    }
+
+    .s4-stat-desc strong {
+      color: #111827;
+    }
+
+    .s4-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .s4-table th {
+      text-align: right;
+      padding: 7px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #52525b;
+      border-bottom: 1.5px solid #111827;
+    }
+
+    .s4-table th:first-child,
+    .s4-table td:first-child {
+      text-align: left;
+      padding-left: 0;
+    }
+
+    .s4-table td {
+      text-align: right;
+      padding: 8px 6px;
+      border-bottom: 1px solid #e4e4e7;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: #18181b;
+    }
+
+    .s4-table td:first-child {
+      font-family: "Inter", sans-serif;
+      font-weight: 700;
+    }
+
+    .s4-table tr.alert-row {
+      background: #fef2f2;
+    }
+
+    .s4-table tr.alert-row td.red-cell {
+      color: #dc2626;
+      font-weight: 800;
+    }
+
+    .s4-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .s4-fig-card {
+      background: #ffffff;
+      border: 1.5px solid #111827;
+      padding: 12px;
+    }
+
+    .s4-fig-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .s4-fig-meta {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #52525b;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .s4-thesis {
+      border-top: 3px solid #dc2626;
+      background: #ffffff;
+      border-left: 1px solid #e4e4e7;
+      border-right: 1px solid #e4e4e7;
+      border-bottom: 1px solid #e4e4e7;
+      padding: 14px 18px;
+      font-size: 14px;
+      line-height: 1.48;
+      color: #18181b;
+    }
+
+    .s4-thesis strong {
+      color: #dc2626;
+    }
+
+    .s4 .style-badge {
+      background: #111827;
+      color: #faf9f6;
+      border: 1px solid #111827;
+      border-radius: 0;
+      bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <span class="brand-pill">4 Style Concepts · MVTec AD</span>
+      <div class="style-tabs">
+        <button class="tab-btn active" data-index="0">1. Industrial Precision</button>
+        <button class="tab-btn" data-index="1">2. Academic CVPR/IEEE</button>
+        <button class="tab-btn" data-index="2">3. Dark Vision Lab</button>
+        <button class="tab-btn" data-index="3">4. Editorial Swiss Grid</button>
+      </div>
+    </div>
+    <div class="toolbar-right">
+      <button class="nav-btn" id="btnPrev" title="Previous (←)">← Prev</button>
+      <span class="counter" id="counter">1 / 4</span>
+      <button class="nav-btn" id="btnNext" title="Next (→)">Next →</button>
+      <button class="nav-btn" id="btnGrid" title="Toggle 2×2 comparison (G)">Compare All 4 (G)</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="deck" id="deck">
+
+      <!-- SLIDE 1: OPTION 1 — INDUSTRIAL PRECISION -->
+      <section class="slide-slot active" data-index="0">
+        <div class="grid-caption">
+          <span>Option 1 — Industrial Precision (Recommended · Gradio Demo Match)</span>
+          <span>Click to zoom</span>
+        </div>
+        <div class="grid-scaler">
+          <div class="slide-frame">
+            <div class="s1">
+              <div class="s1-header">
+                <div>
+                  <div class="s1-eyebrow">Part 2 · Cross-Paradigm Benchmark (RQ1)</div>
+                  <h1 class="s1-title">PatchCore Dominates Detection &amp; Localization Under Zero Test Leakage</h1>
+                  <p class="s1-subtitle">Mean performance across 5 MVTec AD categories (bottle, carpet, leather, screw, transistor) at Validation P95 threshold</p>
+                </div>
+                <div class="s1-tag">OPTION 1 · GRADIO-SYNCED</div>
+              </div>
+
+              <div class="s1-kpis">
+                <div class="s1-kpi">
+                  <div>
+                    <div class="s1-kpi-label">Image AUROC (PatchCore)</div>
+                    <div class="s1-kpi-val">0.9702</div>
+                    <div class="s1-kpi-sub">+0.1656 vs OC-SVM · +0.2879 vs AE</div>
+                  </div>
+                  <span class="s1-kpi-pill">F1: 0.8692</span>
+                </div>
+                <div class="s1-kpi">
+                  <div>
+                    <div class="s1-kpi-label">Pixel PRO Localization</div>
+                    <div class="s1-kpi-val">0.9291</div>
+                    <div class="s1-kpi-sub">Pixel AUROC: 0.9820 (+31.6% PRO vs AE)</div>
+                  </div>
+                  <span class="s1-kpi-pill">Refined: 0.9298</span>
+                </div>
+                <div class="s1-kpi">
+                  <div>
+                    <div class="s1-kpi-label">Deployment Footprint</div>
+                    <div class="s1-kpi-val orange">56.99 ms</div>
+                    <div class="s1-kpi-sub">15.66 MB/cat · 310.5 s fit (5 cats)</div>
+                  </div>
+                  <span class="s1-kpi-pill">17.5 img/s</span>
+                </div>
+              </div>
+
+              <div class="s1-body">
+                <div class="s1-card">
+                  <div class="s1-card-head">
+                    <span>Main Comparison &amp; Resource Trade-offs (Validation P95)</span>
+                    <span style="font-weight:600;color:#475569;">584 Test Images (181 Good / 403 Defect)</span>
+                  </div>
+                  <table class="s1-table">
+                    <thead>
+                      <tr>
+                        <th>Method / Run</th>
+                        <th>Img AUROC ↑</th>
+                        <th>F1 (P95) ↑</th>
+                        <th>Recall ↑</th>
+                        <th>FPR ↓</th>
+                        <th>Pix PRO ↑</th>
+                        <th>ms/img ↓</th>
+                        <th>MB/cat ↓</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Autoencoder</td>
+                        <td>0.6823</td>
+                        <td>0.5212</td>
+                        <td>0.4734</td>
+                        <td>0.3295</td>
+                        <td>0.6133</td>
+                        <td class="s1-best">47.41</td>
+                        <td class="s1-best">3.40</td>
+                      </tr>
+                      <tr>
+                        <td>One-Class SVM</td>
+                        <td>0.8046</td>
+                        <td>0.7149</td>
+                        <td>0.7007</td>
+                        <td>0.1972</td>
+                        <td>—</td>
+                        <td>52.74</td>
+                        <td>9.48</td>
+                      </tr>
+                      <tr class="winner">
+                        <td>PatchCore (Baseline)</td>
+                        <td class="s1-best">0.9702</td>
+                        <td class="s1-best">0.8692</td>
+                        <td class="s1-best">0.8296</td>
+                        <td>0.1057</td>
+                        <td>0.9291</td>
+                        <td>56.99</td>
+                        <td>15.66</td>
+                      </tr>
+                      <tr>
+                        <td>PatchCore Refined</td>
+                        <td>0.9674</td>
+                        <td>0.8519</td>
+                        <td>0.7974</td>
+                        <td class="s1-best-orange">0.0896</td>
+                        <td class="s1-best">0.9298</td>
+                        <td>59.89</td>
+                        <td>29.92</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="s1-right">
+                  <div class="s1-card" style="flex:1;">
+                    <div class="s1-card-head">
+                      <span>Screw Defect Localization Preview</span>
+                      <span style="font-size:11px;font-weight:600;color:#475569;">Input | GT | AE | PC</span>
+                    </div>
+                    <div class="s1-img-box">
+                      <img src="../../results/figures/gallery_screw.png" alt="Screw localization gallery" />
+                    </div>
+                  </div>
+                  <div class="s1-takeaway">
+                    <strong>Key Mechanistic Insight:</strong> Mid-level patch memory preserves local geometry—avoiding Autoencoder texture blurring on <strong>carpet</strong> (0.4438) and OC-SVM pooling blindness on rotated <strong>screw</strong> (0.4036).
+                  </div>
+                </div>
+              </div>
+
+              <div class="style-badge">
+                <span>Style 1: Industrial Precision</span>
+                <span class="swatches">
+                  <span class="swatch" style="background:#f6f8fb"></span>
+                  <span class="swatch" style="background:#1d4ed8"></span>
+                  <span class="swatch" style="background:#ea580c"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: OPTION 2 — ACADEMIC CVPR / IEEE MINIMALIST -->
+      <section class="slide-slot" data-index="1">
+        <div class="grid-caption">
+          <span>Option 2 — Academic CVPR / IEEE Minimalist</span>
+          <span>Click to zoom</span>
+        </div>
+        <div class="grid-scaler">
+          <div class="slide-frame">
+            <div class="s2">
+              <div class="s2-top-rule">
+                <div>
+                  <div class="s2-kicker">Part 3 · Methodological Audit (RQ2)</div>
+                  <h1 class="s2-title">Validation Threshold Stability &amp; P90 vs. P95 Operating Trade-off</h1>
+                </div>
+                <div class="s2-badge-top">OPTION 2 · IEEE / CVPR MINIMALIST</div>
+              </div>
+
+              <div class="s2-grid">
+                <div class="s2-fig-panel">
+                  <div class="s2-fig-wrap">
+                    <img src="../../results/figures/threshold_stability_p90_p95.png" alt="Threshold stability bootstrap P90 vs P95" />
+                  </div>
+                  <p class="s2-fig-cap">
+                    <strong>Figure 1.</strong> <em>Left:</em> PatchCore per-category Recall &amp; FPR with 95% bootstrap confidence intervals (<em>B</em> = 1,000 resamples on normal validation splits, <em>n</em><sub>val</sub> ∈ [42, 64]). <em>Right:</em> Mean cross-method operating trade-off shifting from validation <code>P95</code> to <code>P90</code>.
+                  </p>
+                </div>
+
+                <div class="s2-right">
+                  <div>
+                    <div class="s2-table-title">Table 1. P90 vs. P95 Trade-off &amp; P95 Bootstrap Std (<em>B</em> = 1,000)</div>
+                    <table class="s2-booktabs">
+                      <thead>
+                        <tr>
+                          <th>Run / Scope</th>
+                          <th>Rec P90</th>
+                          <th>FPR P90</th>
+                          <th>Rec P95</th>
+                          <th>FPR P95</th>
+                          <th>σ(Rec)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>Autoencoder (mean)</td>
+                          <td>0.507</td>
+                          <td>0.343</td>
+                          <td>0.473</td>
+                          <td>0.330</td>
+                          <td>0.034</td>
+                        </tr>
+                        <tr>
+                          <td>One-Class SVM (mean)</td>
+                          <td>0.722</td>
+                          <td>0.288</td>
+                          <td>0.701</td>
+                          <td>0.197</td>
+                          <td>0.031</td>
+                        </tr>
+                        <tr>
+                          <td>PatchCore Ref. (mean)</td>
+                          <td>0.845</td>
+                          <td>0.170</td>
+                          <td>0.797</td>
+                          <td>0.090</td>
+                          <td>0.073</td>
+                        </tr>
+                        <tr class="highlight">
+                          <td>PatchCore (mean)</td>
+                          <td>0.947</td>
+                          <td>0.182</td>
+                          <td>0.830</td>
+                          <td>0.106</td>
+                          <td>0.087</td>
+                        </tr>
+                        <tr>
+                          <td><em>PC: screw</em> (n=64)</td>
+                          <td>0.782</td>
+                          <td>0.073</td>
+                          <td>0.504</td>
+                          <td>0.024</td>
+                          <td style="color:#b91c1c;font-weight:700;">0.202</td>
+                        </tr>
+                        <tr>
+                          <td><em>PC: transistor</em> (n=43)</td>
+                          <td>1.000</td>
+                          <td>0.083</td>
+                          <td>0.700</td>
+                          <td>0.067</td>
+                          <td style="color:#b91c1c;font-weight:700;">0.201</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <ul class="s2-bullets">
+                    <li><strong>Small-Validation Tail Variance:</strong> With <em>n</em><sub>val</sub> = 42–64 normal images, <code>P95</code> relies on the top 2–3 samples—inducing σ<sub>Recall</sub> ≈ <strong>20.2%</strong> on <em>screw</em> and <em>transistor</em>.</li>
+                    <li><strong>Explicit Recall–FPR Cost:</strong> Moving PatchCore from <code>P95</code> to <code>P90</code> lifts mean Recall by <strong>+11.77%</strong> (82.96% → 94.73%) and Mean F1 (0.8692 → <strong>0.9332</strong>), while raising FPR by <strong>+7.67%</strong>.</li>
+                    <li><strong>Factory Decision Rule:</strong> When missed defects cost ≥ 5× false alarms, <code>P80–P90</code> minimizes expected inspection cost.</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="s2-footer-line">
+                <span>MVTec AD Benchmark · Zero Test-Set Threshold Tuning</span>
+                <span>All metrics verified on held-out test set (584 images)</span>
+              </div>
+
+              <div class="style-badge">
+                <span>Style 2: Academic IEEE</span>
+                <span class="swatches">
+                  <span class="swatch" style="background:#ffffff"></span>
+                  <span class="swatch" style="background:#0f294a"></span>
+                  <span class="swatch" style="background:#0284c7"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: OPTION 3 — HIGH-CONTRAST DARK VISION LAB -->
+      <section class="slide-slot" data-index="2">
+        <div class="grid-caption">
+          <span>Option 3 — High-Contrast Dark Vision Lab</span>
+          <span>Click to zoom</span>
+        </div>
+        <div class="grid-scaler">
+          <div class="slide-frame">
+            <div class="s3">
+              <div class="s3-header">
+                <div>
+                  <div class="s3-eyebrow">Part 2 · Per-Category &amp; Pixel Localization</div>
+                  <h1 class="s3-title">Why Aggregate Means Hide Category Failure Modes</h1>
+                  <p class="s3-sub">Fine-grained scratch localization on rotated <em>screw</em> vs. stochastic texture interference on <em>carpet</em></p>
+                </div>
+                <div class="s3-pill">OPTION 3 · DARK VISION LAB</div>
+              </div>
+
+              <div class="s3-main">
+                <div class="s3-glass">
+                  <div class="s3-card-label">
+                    <span>Qualitative Heatmap Gallery — Screw</span>
+                    <span>PatchCore PRO: 0.9156 → 0.9227</span>
+                  </div>
+                  <div class="s3-gallery-frame">
+                    <img src="../../results/figures/gallery_screw.png" alt="Qualitative screw defect localization" />
+                  </div>
+                  <p class="s3-gallery-note">
+                    Columns: <strong>Input | Ground Truth | Autoencoder | PatchCore</strong>. Autoencoder activates along normal thread edges; PatchCore isolates fine tip/thread defects cleanly.
+                  </p>
+                </div>
+
+                <div class="s3-right">
+                  <div class="s3-glass" style="flex:1;justify-content:space-between;">
+                    <div class="s3-card-label">
+                      <span>Per-Category Image AUROC Contrast</span>
+                      <span>PatchCore ≥ 0.932 across all 5</span>
+                    </div>
+
+                    <div class="s3-bars">
+                      <div class="s3-cat-row">
+                        <div class="s3-cat-name">bottle</div>
+                        <div class="s3-bar-stack">
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill pc" style="width:100%"></div></div><span class="s3-bar-val">1.0000</span></div>
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill oc" style="width:96.23%"></div></div><span class="s3-bar-val">0.9623</span></div>
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill ae" style="width:88.97%"></div></div><span class="s3-bar-val">0.8897</span></div>
+                        </div>
+                      </div>
+                      <div class="s3-cat-row">
+                        <div class="s3-cat-name">leather</div>
+                        <div class="s3-bar-stack">
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill pc" style="width:99.76%"></div></div><span class="s3-bar-val">0.9976</span></div>
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill oc" style="width:100%"></div></div><span class="s3-bar-val">1.0000</span></div>
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill ae" style="width:76.87%"></div></div><span class="s3-bar-val">0.7687</span></div>
+                        </div>
+                      </div>
+                      <div class="s3-cat-row">
+                        <div class="s3-cat-name">carpet</div>
+                        <div class="s3-bar-stack">
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill pc" style="width:95.75%"></div></div><span class="s3-bar-val">0.9575</span></div>
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill oc" style="width:95.16%"></div></div><span class="s3-bar-val">0.9516</span></div>
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill ae" style="width:44.38%"></div></div><span class="s3-bar-val" style="color:#fbbf24;">0.4438</span></div>
+                        </div>
+                      </div>
+                      <div class="s3-cat-row">
+                        <div class="s3-cat-name">transistor</div>
+                        <div class="s3-bar-stack">
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill pc" style="width:96.38%"></div></div><span class="s3-bar-val">0.9638</span></div>
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill oc" style="width:70.54%"></div></div><span class="s3-bar-val">0.7054</span></div>
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill ae" style="width:54.46%"></div></div><span class="s3-bar-val">0.5446</span></div>
+                        </div>
+                      </div>
+                      <div class="s3-cat-row">
+                        <div class="s3-cat-name">screw</div>
+                        <div class="s3-bar-stack">
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill pc" style="width:93.24%"></div></div><span class="s3-bar-val">0.9324</span></div>
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill oc" style="width:40.36%"></div></div><span class="s3-bar-val" style="color:#fbbf24;">0.4036</span></div>
+                          <div class="s3-bar-line"><div class="s3-bar-track"><div class="s3-bar-fill ae" style="width:76.49%"></div></div><span class="s3-bar-val">0.7649</span></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="s3-legend">
+                      <span><i class="s3-dot" style="background:#38bdf8"></i>PatchCore</span>
+                      <span><i class="s3-dot" style="background:#a855f7"></i>One-Class SVM</span>
+                      <span><i class="s3-dot" style="background:#f59e0b"></i>Autoencoder</span>
+                    </div>
+                  </div>
+
+                  <div class="s3-amber-box">
+                    <strong>Refined PatchCore Trade-off (I-02):</strong> Increasing coreset cap (10k → 15k) &amp; dim (384 → 512) lifts <em>screw</em> F1 (<strong>0.6667 → 0.7128</strong>) and lowers mean FPR (<strong>10.57% → 8.96%</strong>), but doubles storage (29.92 MB/cat) and lowers <em>transistor</em> P95 recall (0.70 → 0.525).
+                  </div>
+                </div>
+              </div>
+
+              <div class="style-badge">
+                <span>Style 3: Dark Vision Lab</span>
+                <span class="swatches">
+                  <span class="swatch" style="background:#0f172a"></span>
+                  <span class="swatch" style="background:#38bdf8"></span>
+                  <span class="swatch" style="background:#f59e0b"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: OPTION 4 — EDITORIAL SWISS GRID -->
+      <section class="slide-slot" data-index="3">
+        <div class="grid-caption">
+          <span>Option 4 — Editorial Swiss Grid</span>
+          <span>Click to zoom</span>
+        </div>
+        <div class="grid-scaler">
+          <div class="slide-frame">
+            <div class="s4">
+              <div class="s4-top">
+                <div>
+                  <div class="s4-index">04 / RQ3 · FEW-SHOT REFERENCE DIVERSITY</div>
+                  <h1 class="s4-title">Patch Multiplicity Alone Does Not Guarantee Few-Shot Generalization</h1>
+                </div>
+                <div class="s4-edition">OPTION 4 · SWISS GRID</div>
+              </div>
+
+              <div class="s4-grid">
+                <div class="s4-left">
+                  <div class="s4-stat-pair">
+                    <div>
+                      <div class="s4-big-num red">-0.369</div>
+                      <div class="s4-stat-desc">
+                        <strong>Screw AUROC collapse</strong> at <em>N</em> = 10 normal images (0.9324 → 0.5632), despite 7,840 patches.
+                      </div>
+                    </div>
+                    <div>
+                      <div class="s4-big-num ink">-0.002</div>
+                      <div class="s4-stat-desc">
+                        <strong>Bottle &amp; Leather drop</strong> at <em>N</em> = 10 (0.9984 &amp; 0.9956), maintaining PRO &gt; 0.924.
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <table class="s4-table">
+                      <thead>
+                        <tr>
+                          <th>Category</th>
+                          <th>N=10 AUROC</th>
+                          <th>Drop</th>
+                          <th>L2 Disp.</th>
+                          <th>5-NN Rad.</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>bottle</td>
+                          <td>0.9984</td>
+                          <td>0.0016</td>
+                          <td>9.36</td>
+                          <td>5.25</td>
+                        </tr>
+                        <tr>
+                          <td>leather</td>
+                          <td>0.9956</td>
+                          <td>0.0020</td>
+                          <td>6.38</td>
+                          <td>5.53</td>
+                        </tr>
+                        <tr>
+                          <td>carpet</td>
+                          <td>0.9354</td>
+                          <td>0.0221</td>
+                          <td>6.75</td>
+                          <td>5.93</td>
+                        </tr>
+                        <tr>
+                          <td>transistor</td>
+                          <td>0.9038</td>
+                          <td>0.0600</td>
+                          <td>10.31</td>
+                          <td><strong>7.54</strong></td>
+                        </tr>
+                        <tr class="alert-row">
+                          <td>screw</td>
+                          <td class="red-cell">0.5632</td>
+                          <td class="red-cell">0.3691</td>
+                          <td class="red-cell">10.85</td>
+                          <td>6.97</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div style="font-size:12px;color:#52525b;line-height:1.45;">
+                    Every category receives the exact same raw budget of <strong>10 × 28 × 28 = 7,840</strong> embeddings at <em>N</em> = 10—yet intra-image patches are spatially correlated, not independent draws.
+                  </div>
+                </div>
+
+                <div class="s4-right">
+                  <div class="s4-fig-card">
+                    <img src="../../results/figures/fewshot_category_degradation.png" alt="Few-shot category degradation and memory bank diversity" />
+                    <div class="s4-fig-meta">
+                      <span><strong>Left:</strong> PatchCore Image AUROC from N=10 to Full (seed=42)</span>
+                      <span><strong>Right:</strong> Coreset 5-NN Radius vs. Few-Shot Drop</span>
+                    </div>
+                  </div>
+
+                  <div class="s4-thesis">
+                    <strong>Mechanism Confirmed (H3):</strong> Because <em>screw</em> undergoes arbitrary 360° rotations across 256 training images, <em>N</em> = 10 misses unseen normal orientations—leaving high dispersion (10.85) and sparse coverage gaps. <strong>Reference diversity, not raw patch count, governs few-shot accuracy.</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="style-badge">
+                <span>Style 4: Editorial Swiss</span>
+                <span class="swatches">
+                  <span class="swatch" style="background:#faf9f6"></span>
+                  <span class="swatch" style="background:#111827"></span>
+                  <span class="swatch" style="background:#dc2626"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const deck = document.getElementById("deck");
+      const slots = Array.from(document.querySelectorAll(".slide-slot"));
+      const tabs = Array.from(document.querySelectorAll(".tab-btn"));
+      const counter = document.getElementById("counter");
+      const btnPrev = document.getElementById("btnPrev");
+      const btnNext = document.getElementById("btnNext");
+      const btnGrid = document.getElementById("btnGrid");
+
+      let currentIndex = 0;
+      let gridMode = false;
+
+      function updateView() {
+        deck.classList.toggle("grid-mode", gridMode);
+        btnGrid.classList.toggle("grid-active", gridMode);
+        btnGrid.textContent = gridMode ? "Single Slide (G)" : "Compare All 4 (G)";
+
+        slots.forEach((slot, idx) => {
+          slot.classList.toggle("active", !gridMode && idx === currentIndex);
+        });
+        tabs.forEach((tab, idx) => {
+          tab.classList.toggle("active", !gridMode && idx === currentIndex);
+        });
+        counter.textContent = gridMode ? "4 / 4" : (currentIndex + 1) + " / " + slots.length;
+        rescaleSlides();
+      }
+
+      function rescaleSlides() {
+        const frames = document.querySelectorAll(".slide-frame");
+        if (gridMode) {
+          frames.forEach((frame) => {
+            const box = frame.closest(".grid-scaler");
+            if (!box) return;
+            const bw = box.clientWidth;
+            const bh = box.clientHeight;
+            const scale = Math.min(bw / 1280, bh / 720, 1);
+            frame.style.transform = `scale(${scale})`;
+          });
+        } else {
+          const stage = document.querySelector(".stage");
+          const sw = stage.clientWidth - 36;
+          const sh = stage.clientHeight - 36;
+          const scale = Math.min(sw / 1280, sh / 720, 1.15);
+          frames.forEach((frame) => {
+            frame.style.transform = `scale(${scale})`;
+          });
+        }
+      }
+
+      function goTo(idx) {
+        currentIndex = (idx + slots.length) % slots.length;
+        gridMode = false;
+        updateView();
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => goTo(Number(tab.dataset.index)));
+      });
+
+      slots.forEach((slot) => {
+        slot.addEventListener("click", () => {
+          if (gridMode) {
+            goTo(Number(slot.dataset.index));
+          }
+        });
+      });
+
+      btnPrev.addEventListener("click", () => goTo(currentIndex - 1));
+      btnNext.addEventListener("click", () => goTo(currentIndex + 1));
+      btnGrid.addEventListener("click", () => {
+        gridMode = !gridMode;
+        updateView();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          goTo(currentIndex + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          goTo(currentIndex - 1);
+        } else if (["1", "2", "3", "4"].includes(e.key)) {
+          goTo(Number(e.key) - 1);
+        } else if (e.key.toLowerCase() === "g") {
+          gridMode = !gridMode;
+          updateView();
+        }
+      });
+
+      window.addEventListener("resize", rescaleSlides);
+      updateView();
+    })();
+  </script>
+</body>
+</html>

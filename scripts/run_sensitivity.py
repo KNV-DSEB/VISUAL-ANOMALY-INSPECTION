@@ -49,7 +49,7 @@ def plot_sensitivity_curve(
 
     is_vertical = layout == "vertical"
     if is_vertical:
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(5.2, 5.2), sharex=True)
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(5.2, 3.9), sharex=True)
     else:
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
 
@@ -75,21 +75,21 @@ def plot_sensitivity_curve(
                 label=display_name,
             )
 
-    ax1.set_title("Image-Level AUROC vs. #Normal Training Samples", fontsize=11 if is_vertical else 12, fontweight="bold")
+    ax1.set_title("Image-Level AUROC vs. #Normal Training Samples", fontsize=10.5 if is_vertical else 12, fontweight="bold")
     if not is_vertical:
         ax1.set_xlabel("Normal Training Samples per Category", fontsize=11)
-    ax1.set_ylabel("Mean Image AUROC", fontsize=10.5 if is_vertical else 11)
-    ax1.set_ylim(0.52, 1.01)
-    ax1.tick_params(labelsize=9.5 if is_vertical else 10)
+    ax1.set_ylabel("Mean Image AUROC", fontsize=10 if is_vertical else 11)
+    ax1.set_ylim(0.51 if is_vertical else 0.52, 1.01)
+    ax1.tick_params(labelsize=9.0 if is_vertical else 10)
     ax1.grid(True, alpha=0.3)
-    ax1.legend(loc="lower center", ncol=3, fontsize=9.0 if is_vertical else 9.5)
+    ax1.legend(loc="lower center", ncol=3, fontsize=8.5 if is_vertical else 9.5)
 
-    ax2.set_title("Pixel-Level PRO vs. #Normal Training Samples", fontsize=11 if is_vertical else 12, fontweight="bold")
-    ax2.set_xlabel("Normal Training Samples per Category", fontsize=10.5 if is_vertical else 11)
-    ax2.set_ylabel("Mean Pixel PRO", fontsize=10.5 if is_vertical else 11)
-    ax2.tick_params(labelsize=9.5 if is_vertical else 10)
+    ax2.set_title("Pixel-Level PRO vs. #Normal Training Samples", fontsize=10.5 if is_vertical else 12, fontweight="bold")
+    ax2.set_xlabel("Normal Training Samples per Category", fontsize=10 if is_vertical else 11)
+    ax2.set_ylabel("Mean Pixel PRO", fontsize=10 if is_vertical else 11)
+    ax2.tick_params(labelsize=9.0 if is_vertical else 10)
     ax2.grid(True, alpha=0.3)
-    ax2.legend(loc="center right", fontsize=9.5)
+    ax2.legend(loc="center right", fontsize=8.5 if is_vertical else 9.5)
 
     if not is_vertical:
         fig.suptitle("Few-Shot Sensitivity Across Unsupervised Paradigms", fontsize=12, fontweight="bold")

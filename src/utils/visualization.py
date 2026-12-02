@@ -125,21 +125,27 @@ def plot_cost_tradeoff_curve(
     output_path: str | Path,
     title: str = "False-Alarm Rate & Expected Cost vs. Validation Percentile",
     prevalence_rates: Sequence[float] | None = None,
+    layout: str = "horizontal",
 ) -> Path:
     """Plot FPR, Recall, and Expected Cost across validation percentiles (for I-01)."""
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
+    is_vertical = layout == "vertical"
+    if is_vertical:
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(5.2, 5.4), sharex=True)
+    else:
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
 
     ax1.plot(cost_df["percentile"], cost_df["fpr"], marker="o", label="False Positive Rate (FPR)")
     ax1.plot(cost_df["percentile"], cost_df["recall"], marker="s", label="Defect Recall (TPR)")
     ax1.plot(cost_df["percentile"], cost_df["f1"], marker="^", label="F1 Score")
-    ax1.set_xlabel("Validation Normal Percentile Threshold", fontsize=11)
-    ax1.set_ylabel("Rate / Score", fontsize=11)
-    ax1.set_title("Operating Point Trade-off", fontsize=12, fontweight="bold")
-    ax1.tick_params(labelsize=10)
+    if not is_vertical:
+        ax1.set_xlabel("Validation Normal Percentile Threshold", fontsize=11)
+    ax1.set_ylabel("Rate / Score", fontsize=10.5 if is_vertical else 11)
+    ax1.set_title("Operating Point Trade-off", fontsize=11 if is_vertical else 12, fontweight="bold")
+    ax1.tick_params(labelsize=9.5 if is_vertical else 10)
     ax1.grid(True, alpha=0.3)
-    ax1.legend(fontsize=9.5)
+    ax1.legend(fontsize=8.8 if is_vertical else 9.5, loc="center right" if is_vertical else "best")
 
     if prevalence_rates:
         if "cost_ratio_1" in cost_df.columns:
@@ -175,14 +181,15 @@ def plot_cost_tradeoff_curve(
             ratio_label = rf"Cost ($C_{{\mathrm{{FN}}}}/C_{{\mathrm{{FP}}}} = {ratio_str}$)"
             ax2.plot(cost_df["percentile"], cost_df[col], marker="o", label=ratio_label)
 
-    ax2.set_xlabel("Validation Normal Percentile Threshold", fontsize=11)
-    ax2.set_ylabel("Normalized Expected Cost per Image", fontsize=11)
-    ax2.set_title("Prevalence- & Penalty-Aware Expected Cost", fontsize=12, fontweight="bold")
-    ax2.tick_params(labelsize=10)
+    ax2.set_xlabel("Validation Normal Percentile Threshold", fontsize=10.5 if is_vertical else 11)
+    ax2.set_ylabel("Normalized Expected Cost per Image", fontsize=10.5 if is_vertical else 11)
+    ax2.set_title("Prevalence- & Penalty-Aware Expected Cost", fontsize=11 if is_vertical else 12, fontweight="bold")
+    ax2.tick_params(labelsize=9.5 if is_vertical else 10)
     ax2.grid(True, alpha=0.3)
-    ax2.legend(fontsize=9.0, loc="upper left")
+    ax2.legend(fontsize=8.8 if is_vertical else 9.0, loc="upper left")
 
-    fig.suptitle(title, fontsize=12, fontweight="bold")
+    if not is_vertical:
+        fig.suptitle(title, fontsize=12, fontweight="bold")
     fig.tight_layout()
     fig.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)

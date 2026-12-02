@@ -29,37 +29,70 @@ METHOD_DISPLAY_NAMES = {
     "patchcore_refined": "PatchCore-R",
 }
 
+METHOD_COLORS = {
+    "autoencoder": "#1f77b4",
+    "one_class": "#ff7f0e",
+    "patchcore": "#2ca02c",
+    "patchcore_refined": "#d62728",
+}
 
-def plot_sensitivity_curve(sens_df: pd.DataFrame, output_path: Path) -> Path:
+
+def plot_sensitivity_curve(
+    sens_df: pd.DataFrame,
+    output_path: Path,
+    layout: str = "horizontal",
+) -> Path:
     """Plot mean Image AUROC and Pixel PRO vs. number of normal training samples."""
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     mean_df = sens_df[sens_df["category"] == "mean"].copy()
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
+    is_vertical = layout == "vertical"
+    if is_vertical:
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(5.2, 5.2), sharex=True)
+    else:
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2))
+
     for method, grp in mean_df.groupby("method", sort=True):
         grp = grp.sort_values("n_normal_sort")
         display_name = METHOD_DISPLAY_NAMES.get(str(method), str(method))
-        ax1.plot(grp["sample_label"], grp["image_auroc"], marker="o", linewidth=2, label=display_name)
+        color = METHOD_COLORS.get(str(method))
+        ax1.plot(
+            grp["sample_label"],
+            grp["image_auroc"],
+            marker="o",
+            linewidth=2,
+            color=color,
+            label=display_name,
+        )
         if grp["pixel_pro"].notna().any():
-            ax2.plot(grp["sample_label"], grp["pixel_pro"], marker="s", linewidth=2, label=display_name)
+            ax2.plot(
+                grp["sample_label"],
+                grp["pixel_pro"],
+                marker="s",
+                linewidth=2,
+                color=color,
+                label=display_name,
+            )
 
-    ax1.set_title("Image-Level AUROC vs. #Normal Training Samples", fontsize=12, fontweight="bold")
-    ax1.set_xlabel("Normal Training Samples per Category", fontsize=11)
-    ax1.set_ylabel("Mean Image AUROC", fontsize=11)
-    ax1.set_ylim(0.58, 1.01)
-    ax1.tick_params(labelsize=10)
+    ax1.set_title("Image-Level AUROC vs. #Normal Training Samples", fontsize=11 if is_vertical else 12, fontweight="bold")
+    if not is_vertical:
+        ax1.set_xlabel("Normal Training Samples per Category", fontsize=11)
+    ax1.set_ylabel("Mean Image AUROC", fontsize=10.5 if is_vertical else 11)
+    ax1.set_ylim(0.52, 1.01)
+    ax1.tick_params(labelsize=9.5 if is_vertical else 10)
     ax1.grid(True, alpha=0.3)
-    ax1.legend(loc="center right", bbox_to_anchor=(0.98, 0.37), fontsize=9.5)
+    ax1.legend(loc="lower center", ncol=3, fontsize=9.0 if is_vertical else 9.5)
 
-    ax2.set_title("Pixel-Level PRO vs. #Normal Training Samples", fontsize=12, fontweight="bold")
-    ax2.set_xlabel("Normal Training Samples per Category", fontsize=11)
-    ax2.set_ylabel("Mean Pixel PRO", fontsize=11)
-    ax2.tick_params(labelsize=10)
+    ax2.set_title("Pixel-Level PRO vs. #Normal Training Samples", fontsize=11 if is_vertical else 12, fontweight="bold")
+    ax2.set_xlabel("Normal Training Samples per Category", fontsize=10.5 if is_vertical else 11)
+    ax2.set_ylabel("Mean Pixel PRO", fontsize=10.5 if is_vertical else 11)
+    ax2.tick_params(labelsize=9.5 if is_vertical else 10)
     ax2.grid(True, alpha=0.3)
-    ax2.legend(fontsize=9.5)
+    ax2.legend(loc="center right", fontsize=9.5)
 
-    fig.suptitle("Few-Shot Sensitivity Across Unsupervised Paradigms", fontsize=12, fontweight="bold")
+    if not is_vertical:
+        fig.suptitle("Few-Shot Sensitivity Across Unsupervised Paradigms", fontsize=12, fontweight="bold")
     fig.tight_layout()
     fig.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)

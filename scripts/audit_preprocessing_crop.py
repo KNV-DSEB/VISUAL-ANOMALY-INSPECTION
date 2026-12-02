@@ -37,34 +37,59 @@ def download_ground_truth_masks(protocol: dict, root: Path, categories: list[str
     )
 
 
-def plot_crop_audit(cat_df: pd.DataFrame, output_path: Path) -> Path:
+def plot_crop_audit(
+    cat_df: pd.DataFrame,
+    output_path: Path,
+    layout: str = "horizontal",
+) -> Path:
     """Plot per-category percentage of border-affected defect masks and mean area lost."""
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     sub = cat_df[cat_df["category"] != "overall"].copy()
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
+    is_vertical = layout == "vertical"
+    if is_vertical:
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(5.2, 4.8))
+    else:
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
     colors = ["#2563EB", "#1D4ED8", "#0284C7", "#D97706", "#059669"]
 
     bars1 = ax1.bar(sub["category"], sub["pct_affected_images"], color=colors[: len(sub)], alpha=0.9)
-    ax1.set_title("Defect Masks Touching Cropped Border (%)")
-    ax1.set_ylabel("% of Defect Images with Lost Pixels")
+    ax1.set_title("Defect Masks Touching Cropped Border (%)", fontsize=10.5 if is_vertical else 11, fontweight="bold")
+    ax1.set_ylabel("% Defect Images", fontsize=10 if is_vertical else 10.5)
     ax1.set_ylim(0, max(15.0, float(sub["pct_affected_images"].max()) * 1.25))
+    ax1.tick_params(labelsize=9.5 if is_vertical else 10)
     ax1.grid(axis="y", alpha=0.3)
     for bar, val in zip(bars1, sub["pct_affected_images"]):
-        ax1.text(bar.get_x() + bar.get_width() / 2, val + 0.4, f"{val:.1f}%", ha="center", va="bottom", fontsize=8.5)
+        ax1.text(
+            bar.get_x() + bar.get_width() / 2,
+            val + 0.4,
+            f"{val:.1f}%",
+            ha="center",
+            va="bottom",
+            fontsize=9.5 if is_vertical else 8.5,
+        )
 
     bars2 = ax2.bar(sub["category"], sub["mean_area_loss_pct"], color=colors[: len(sub)], alpha=0.9)
-    ax2.set_title("Mean Defect Mask Area Lost by CenterCrop (%)")
-    ax2.set_ylabel("Mean % Mask Area Lost")
+    ax2.set_title("Mean Defect Mask Area Lost by CenterCrop (%)", fontsize=10.5 if is_vertical else 11, fontweight="bold")
+    ax2.set_ylabel("Mean % Mask Area Lost", fontsize=10 if is_vertical else 10.5)
     ax2.set_ylim(0, max(5.0, float(sub["mean_area_loss_pct"].max()) * 1.25))
+    ax2.tick_params(labelsize=9.5 if is_vertical else 10)
     ax2.grid(axis="y", alpha=0.3)
     for bar, val in zip(bars2, sub["mean_area_loss_pct"]):
-        ax2.text(bar.get_x() + bar.get_width() / 2, val + 0.12, f"{val:.2f}%", ha="center", va="bottom", fontsize=8.5)
+        ax2.text(
+            bar.get_x() + bar.get_width() / 2,
+            val + 0.12,
+            f"{val:.2f}%",
+            ha="center",
+            va="bottom",
+            fontsize=9.5 if is_vertical else 8.5,
+        )
 
-    fig.suptitle("Preprocessing Audit: Resize(256) + CenterCrop(224) on Ground-Truth Masks", fontsize=11, fontweight="bold")
+    if not is_vertical:
+        fig.suptitle("Preprocessing Audit: Resize(256) + CenterCrop(224) on Ground-Truth Masks", fontsize=11, fontweight="bold")
     fig.tight_layout()
-    fig.savefig(out, dpi=150, bbox_inches="tight")
+    fig.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)
     return out
 

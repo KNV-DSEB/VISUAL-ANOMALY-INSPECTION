@@ -9,12 +9,28 @@
 \usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{url}
+\usepackage{placeins}
+
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\setcounter{dbltopnumber}{2}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
 
 \newcommand{\vn}[1]{{\fontencoding{T5}\selectfont #1}}
 
 \begin{document}
 
-\title{Automated Visual Quality Inspection with Few Defect Samples: Paradigm Comparison, Protocol Audits, and Few-Shot Reference Diversity on MVTec AD}
+\title{Controlled Benchmarking, Protocol Audits, and Few-Shot Degradation in Visual Anomaly Inspection on MVTec AD}
 
 \author{
 \IEEEauthorblockN{
@@ -25,13 +41,14 @@
 \vn{Nguyễn Việt Hoàng} (11230539),
 \vn{Nguyễn Tuấn Phong} (11230580)
 }
-\IEEEauthorblockA{Advisor: \vn{Nguyễn Mạnh Toàn}}
+\IEEEauthorblockA{Computer Vision Course Project (Topic 2) $\cdot$ Advisor: \vn{Nguyễn Mạnh Toàn}\\
+Code: \url{https://github.com/KNV-DSEB/VISUAL-ANOMALY-INSPECTION}}
 }
 
 \maketitle
 
 \begin{abstract}
-Automated visual quality inspection in industrial manufacturing faces severe label scarcity: defect-free parts are abundant, whereas anomalous samples are rare, diverse, and unpredictable. Under a strictly leak-free evaluation protocol across five representative MVTec AD categories (\textit{bottle}, \textit{carpet}, \textit{leather}, \textit{screw}, and \textit{transistor}), this study conducts a controlled comparison of three unsupervised anomaly detection paradigms trained solely on normal images: a Convolutional Autoencoder (\texttt{autoencoder}), a multi-scale PCA plus One-Class SVM (\texttt{one\_class}), and a PatchCore feature-memory model (\texttt{patchcore} and \texttt{patchcore\_refined}). Beyond standard accuracy benchmarking, we audit three critical experimental factors: defect mask truncation under $256\rightarrow 224$ center-cropping, validation-quantile threshold stability under small normal validation sets, and the role of normal-reference diversity versus raw patch count in few-shot learning. Experimental results show that \texttt{patchcore} achieves the highest mean performance ($0.9702$ Image AUROC, $0.9820$ Pixel AUROC, and $0.9291$ Pixel PRO), outperforming \texttt{one\_class} ($0.8046$ Image AUROC) and \texttt{autoencoder} ($0.6823$ Image AUROC, $0.6133$ Pixel PRO). Ground-truth mask auditing confirms zero completely erased defects, though $10.67\%$ of defect masks experience partial border truncation. Bootstrap resampling ($B=1{,}000$) reveals substantial \texttt{P95} recall variance on \textit{screw} ($\sigma = 20.19\%$), while shifting to \texttt{P90} raises mean recall from $82.96\%$ to $94.73\%$ alongside a false-positive rate increase from $10.57\%$ to $18.24\%$. Finally, few-shot subsampling down to $N=10$ normal images shows near-zero degradation on stationary categories (\textit{bottle}: $-0.0016$; \textit{leather}: $-0.0020$) but a $-0.3691$ AUROC collapse on rotated \textit{screw}, demonstrating that normal-reference diversity and memory-bank coverage---rather than raw patch count---govern few-shot generalization.
+Industrial visual quality inspection operates under severe defect scarcity: normal parts are abundant, whereas anomalies are rare and open-set. Under a strictly leak-free evaluation protocol across five representative MVTec AD categories (\textit{bottle}, \textit{carpet}, \textit{leather}, \textit{screw}, and \textit{transistor}), we compare three normal-only paradigms: a Convolutional Autoencoder (CAE), a multi-scale PCA plus One-Class SVM (OC-SVM), and a PatchCore memory-bank model (plus a higher-capacity variant, PatchCore-R). Beyond full-data benchmarking, we evaluate cross-paradigm few-shot degradation ($N \in \{10, 25, 50, 100, \text{full}\}$), audit ground-truth mask truncation under $256 \rightarrow 224$ center-cropping, quantify validation-quantile threshold stability via $1{,}000$-sample bootstrapping, and model post-hoc inspection costs across defect prevalences $\pi \in \{1\%, 5\%, 69\%\}$. PatchCore leads with $0.9702$ Image AUROC and $0.9291$ Pixel PRO, ahead of OC-SVM ($0.8046$ AUROC) and CAE ($0.6823$ AUROC, $0.6133$ PRO). At $N=10$, PatchCore retains $0.8793$ mean AUROC---outperforming matched-$N$ OC-SVM ($0.8115$) and CAE ($0.6126$)---yet drops by $0.3691$ on rotated \textit{screw} where sparse $5$-NN coreset coverage and a $784$-patch budget leave orientations uncovered. Finally, empirical test FPR exceeds nominal validation quantiles by $1.5$--$2.5\times$ (with $\sim 20$\,pp Recall std at P95 on heavy-tailed parts), and post-hoc cost modeling shows that optimal percentiles reverse from P80--P90 under test prevalence ($\pi=69\%$) to P92.5 at $\pi=5\%$ and P99.5 at low factory prevalence ($\pi=1\%$, $r=10$).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -39,97 +56,105 @@ Visual anomaly detection, defect localization, MVTec AD, PatchCore, One-Class SV
 \end{IEEEkeywords}
 
 \section{Introduction}
-Visual quality inspection is a foundational requirement in automated manufacturing lines, where surface defects, structural misalignments, and material contamination must be flagged before products reach customers. In real production environments, however, deploying conventional supervised classification or object detection pipelines is hindered by three structural problems. First, factories generate thousands of defect-free (\textit{normal}) items daily, whereas defective samples are scarce, costly to collect, and labor-intensive to annotate with pixel-accurate masks~\cite{bergmann2019mvtec,bergmann2021mvtec}. Second, industrial defects are open-set: anomalies span microscopic scratches on machined threads, subtle weave irregularities on textiles, and missing or bent electronic leads, making closed-set defect taxonomies brittle when novel failure modes emerge~\cite{zou2022spot}. Third, practical inspection systems require not only an image-level pass/fail score, but also spatial defect localization and a decision threshold calibrated strictly on normal validation data without leaking test-set anomalies~\cite{roth2022towards}.
+Visual quality inspection is essential in automated manufacturing to flag surface flaws, structural misalignments, and material contamination prior to shipment. Deploying conventional supervised classifiers or object detectors in production is constrained by three factors. First, normal (\textit{good}) parts are collected daily by the thousands, whereas defective instances are scarce and expensive to annotate at the pixel level~\cite{bergmann2019mvtec,bergmann2021mvtec}. Second, real defects are open-set: anomalies span microscopic scratches on machined threads, subtle textile weave irregularities, and bent electronic leads, rendering closed-set taxonomies brittle when novel failure modes appear~\cite{zou2022spot}. Third, practical deployment requires both spatial localization maps and decision thresholds calibrated exclusively on normal validation data without test-set leakage.
 
-Consequently, visual quality inspection is naturally formulated as \textit{unsupervised} (or \textit{one-class}) anomaly detection and localization, wherein models learn solely from normal training samples and flag deviations at test time. Over the past decade, three distinct algorithmic families have emerged for this task: (i) reconstruction-based networks such as Convolutional Autoencoders~\cite{bergmann2019ssim}, (ii) classical or deep one-class boundary models such as One-Class SVM~\cite{scholkopf2001estimating,ruff2018deep}, and (iii) frozen pretrained feature-memory frameworks exemplified by PatchCore~\cite{roth2022towards}. Yet fair cross-paradigm comparisons are often obscured by inconsistent preprocessing, post-hoc threshold tuning on test data, or aggregate mean scores that hide category-specific failure modes.
+Unsupervised (one-class) anomaly detection addresses this setting by learning solely from normal training samples. Three algorithmic families dominate practice: (i) reconstruction networks such as Convolutional Autoencoders (CAE)~\cite{bergmann2019ssim}, (ii) global or patch-level one-class boundaries such as One-Class SVM (OC-SVM)~\cite{scholkopf2001estimating,ruff2018deep}, and (iii) frozen pretrained feature-memory frameworks exemplified by PatchCore~\cite{roth2022towards}. However, cross-paradigm comparisons are frequently confounded by differing image transforms, test-tuned thresholds, or aggregate averages that obscure category-specific failures.
 
-In this work, we conduct a controlled empirical comparison of all three paradigms on five MVTec AD categories (\textit{bottle}, \textit{carpet}, \textit{leather}, \textit{screw}, and \textit{transistor}) chosen to span rigid objects, stochastic textures, arbitrarily rotated parts, and multi-component electronics. Every method shares an identical deterministic data split, preprocessing transform, validation-only threshold rule, and standardized evaluation harness covering both image-level detection and pixel-level Per-Region Overlap (PRO)~\cite{bergmann2021mvtec}. In addition, we perform three targeted methodological audits addressing preprocessing validity, quantile threshold stability, and few-shot sample efficiency.
-
-Our main contributions are summarized as follows:
+We perform a controlled empirical comparison of all three paradigms on five MVTec AD categories (\textit{bottle}, \textit{carpet}, \textit{leather}, \textit{screw}, and \textit{transistor}) spanning rigid parts, stochastic textures, $360^\circ$-rotated objects, and multi-component electronics. Every model uses an identical deterministic split, shared preprocessing, normal-only validation calibration, and unified evaluation harness reporting image-level detection and pixel-level Per-Region Overlap (PRO)~\cite{bergmann2020uninformed,bergmann2021mvtec}. Our contributions are fourfold:
 \begin{itemize}
-    \item \textbf{Unified Cross-Paradigm Benchmark:} We implement and fairly compare \texttt{autoencoder}, \texttt{one\_class}, and \texttt{patchcore} (plus a higher-capacity \texttt{patchcore\_refined} variant) under a strict zero-test-leakage protocol across image-level, pixel-level, and deployment-cost metrics.
-    \item \textbf{Preprocessing Center-Crop Audit:} We quantify the exact geometric impact of standard $256 \rightarrow 224$ center-cropping across all $403$ ground-truth defect masks, identifying when border truncation affects localization and recall.
-    \item \textbf{Threshold Stability and Cost Trade-Off Analysis:} Using $1{,}000$-sample validation bootstrapping, we quantify the variance of \texttt{P95} thresholds on small normal validation splits ($42$--$64$ images) and explicitly report both Recall and False-Positive Rate (FPR) across \texttt{P90} versus \texttt{P95} operating points.
-    \item \textbf{Few-Shot Diversity Mechanism Analysis:} By combining few-shot subsampling curves ($N \in \{10, 25, 50, 100, \text{full}\}$) with memory-bank dispersion and nearest-neighbor coverage metrics, we show why normal-reference diversity governs few-shot performance more strongly than raw patch count.
+    \item \textbf{Controlled Cross-Paradigm Benchmark:} We evaluate CAE, OC-SVM, PatchCore, and PatchCore-R under zero test leakage across accuracy, localization, latency, and storage footprint, and explain protocol-induced differences relative to~\cite{roth2022towards}.
+    \item \textbf{Preprocessing Center-Crop Audit:} We quantify border truncation across all $403$ ground-truth defect masks under standard $256 \rightarrow 224$ center-cropping.
+    \item \textbf{Threshold Stability and Cost Modeling:} Using $1{,}000$-sample validation bootstrapping ($n_{\text{val}} \in [42, 64]$) and a post-hoc sensitivity sweep over percentiles P80--P99.5, we measure validation-to-test calibration shift, tail-quantile Recall instability, and optimal operating points across penalty ratios $r \in \{1, 5, 10\}$ and defect prevalences $\pi \in \{1\%, 5\%, 69\%\}$.
+    \item \textbf{Cross-Paradigm Few-Shot Analysis:} We measure degradation curves across $N \in \{10, 25, 50, 100, \text{full}\}$ for all three paradigms and relate PatchCore's category-level divergence to coreset dispersion and $5$-NN coverage radius.
 \end{itemize}
 
 \section{Related Works}
-Research in unsupervised industrial anomaly detection has accelerated substantially since the introduction of the MVTec AD benchmark~\cite{bergmann2019mvtec,bergmann2021mvtec} and subsequent multi-instance datasets such as VisA~\cite{zou2022spot}. Existing methods fall broadly into three methodological paradigms, supplemented by recent normalizing-flow, distillation, and vision-language extensions.
+Research in unsupervised industrial inspection expanded rapidly following MVTec AD~\cite{bergmann2019mvtec,bergmann2021mvtec} and multi-instance benchmarks such as VisA~\cite{zou2022spot}.
 
-\textbf{Reconstruction-Based Approaches.} Early deep inspection models train autoencoders or generative adversarial networks (GANs) exclusively on normal images so that anomalous regions induce elevated reconstruction error at inference time. Bergmann et al.~\cite{bergmann2019ssim} improved pixel-wise $\ell_2$ autoencoders using structural similarity (SSIM) loss to better preserve local texture geometry. Adversarial variants such as GANomaly~\cite{akcay2018ganomaly} and f-AnoGAN~\cite{schlegl2019fanogan} incorporate latent-space consistency and discriminator features to sharpen reconstructions. More recently, DRAEM~\cite{zavrtanik2021draem} paired a reconstructive sub-network with a discriminative segmentation head trained on synthetic Perlin-noise anomalies. Despite their architectural simplicity and compact storage, pure reconstruction autoencoders frequently suffer from a capacity dilemma: under-parameterized bottlenecks blur stochastic textures (causing false alarms), whereas over-parameterized networks reconstruct subtle defects too faithfully~\cite{bergmann2019mvtec}.
+\textbf{Reconstruction-Based Approaches.} Reconstruction models train autoencoders or generative adversarial networks exclusively on normal data so anomalies produce elevated reconstruction residuals. Bergmann et al.~\cite{bergmann2019ssim} replaced pixel-wise $\ell_2$ loss with structural similarity (SSIM) to preserve local structure, while GANomaly~\cite{akcay2018ganomaly} and f-AnoGAN~\cite{schlegl2019fanogan} added latent consistency and adversarial critics. DRAEM~\cite{zavrtanik2021draem} paired reconstruction with discriminative segmentation trained on synthetic Perlin anomalies. Nevertheless, pure autoencoders face a well-known capacity dilemma~\cite{gong2019memorizing,bergmann2019ssim}: tight bottlenecks blur normal high-frequency textures, whereas wide spatial latents reconstruct subtle defects too faithfully.
 
-\textbf{One-Class Boundary Methods.} A second lineage frames anomaly detection as estimating the support of the normal distribution. Classical One-Class SVM (OC-SVM)~\cite{scholkopf2001estimating} and Support Vector Data Description (SVDD)~\cite{tax2004support} learn a separating hyperplane or minimum-volume hypersphere around normal feature vectors. Deep SVDD~\cite{ruff2018deep} replaced fixed kernels with an end-to-end neural mapping toward a predefined hypersphere center, while PANDA~\cite{reiss2021panda} showed that adapting ImageNet-pretrained backbones with elastic weight consolidation mitigates feature collapse. Although global pooled CNN representations paired with OC-SVM fit rapidly and require minimal supervision, global pooling discards spatial coordinates, preventing pixel-level localization and attenuating small localized defects.
+\textbf{One-Class Boundary Methods.} Support estimation models fit a separating hyperplane (OC-SVM~\cite{scholkopf2001estimating}) or minimum-volume hypersphere (SVDD~\cite{tax2004support}) around normal embeddings. Deep SVDD~\cite{ruff2018deep} learned neural mappings end-to-end, while PANDA~\cite{reiss2021panda} prevented feature collapse via elastic weight regularization on pretrained backbones. Global pooled CNN descriptors with OC-SVM fit rapidly without backpropagation, though global pooling discards spatial coordinates; patch-level extensions such as Patch SVDD~\cite{yi2020patch} restore spatial localization via self-supervised patch embeddings.
 
-\textbf{Pretrained Feature-Memory and Embedding Methods.} To avoid catastrophic representation collapse and preserve fine spatial resolution, recent state-of-the-art pipelines leverage frozen ImageNet-pretrained encoders to construct local patch representations. SPADE~\cite{cohen2020sub} aligns multi-resolution CNN feature pyramids and performs pixel-level $k$-nearest-neighbor ($k$-NN) matching against a full training feature gallery, incurring heavy inference cost. PaDiM~\cite{defard2021padim} models each spatial patch location as a multivariate Gaussian distribution, reducing memory overhead via random feature dimensionality selection. PatchCore~\cite{roth2022towards} unifies locally aware mid-level patch aggregation with greedy $k$-center coreset subsampling~\cite{sener2018active} and density-reweighted nearest-neighbor scoring, achieving near-ceiling AUROC and localization with tractable latency. Complementary embedding-based paradigms include conditional normalizing flows such as CFLOW-AD~\cite{gudovskiy2022cflow}, asymmetric student-teacher reverse distillation~\cite{deng2022anomaly}, and CLIP-based zero-/few-shot prompting such as WinCLIP~\cite{jeong2023winclip}.
+\textbf{Pretrained Feature-Memory and Few-Shot Methods.} Frozen ImageNet-pretrained encoders~\cite{deng2009imagenet,zagoruyko2016wide} retain fine spatial descriptors without fine-tuning collapse. SPADE~\cite{cohen2020sub} performs multi-resolution pixel $k$-NN matching at high memory cost, whereas PaDiM~\cite{defard2021padim} fits per-location Gaussians. PatchCore~\cite{roth2022towards} aggregates mid-level neighborhood patches, compresses them via greedy $k$-center coreset selection~\cite{sener2018active}, and applies density-reweighted $k$-NN scoring. Related directions include normalizing flows (CFLOW-AD~\cite{gudovskiy2022cflow}), reverse distillation~\cite{deng2022anomaly}, and CLIP-based zero-/few-shot prompting (WinCLIP~\cite{jeong2023winclip}). Under few-shot normal regimes, RegAD~\cite{huang2022registration} further demonstrated that explicit spatial registration mitigates pose-induced degradation on unaligned parts.
 
-\textbf{Research Gap.} While prior benchmarks establish that PatchCore outperforms classical reconstruction and global one-class baselines in aggregate AUROC~\cite{roth2022towards}, three practical questions remain under-examined in unified comparative studies: (1) how standard center-crop preprocessing affects ground-truth defect preservation across heterogeneous defect geometries; (2) how reliably quantile thresholds (\texttt{P95} vs.\ \texttt{P90}) generalize when the normal validation pool is small; and (3) whether PatchCore's strong few-shot performance stems from sheer patch multiplicity per image or from the underlying pose and appearance diversity captured in the coreset memory bank. Our study directly investigates these gaps.
+\textbf{Gap Addressed.} While aggregate PatchCore superiority is established~\cite{roth2022towards}, unified controlled studies rarely examine (1) border-mask truncation under standard $256 \rightarrow 224$ cropping, (2) bootstrap variance and asymmetric cost trade-offs of validation tail quantiles, and (3) how few-shot degradation across all three paradigms interacts with category-level pose diversity and coreset coverage.
 
 \section{Methodology}
 
 \subsection{Research Questions and Hypotheses}
-To structure our empirical evaluation beyond raw leaderboard comparisons, we formulate three research questions (\textbf{RQ1}--\textbf{RQ3}) and corresponding hypotheses (\textbf{H1}--\textbf{H3}):
+We structure our empirical analysis around three research questions (\textbf{RQ1}--\textbf{RQ3}) and hypotheses (\textbf{H1}--\textbf{H3}):
 \begin{itemize}
-    \item \textbf{RQ1 (Paradigm Trade-offs):} How do reconstruction-based (\texttt{autoencoder}), global one-class (\texttt{one\_class}), and local patch-memory (\texttt{patchcore}) methods compare across object, texture, rotated, and structural defect categories in both accuracy and resource cost?
+    \item \textbf{RQ1 (Paradigm Trade-offs):} How do CAE, OC-SVM, and PatchCore compare across object, texture, rotated, and structural categories in accuracy, localization, and resource cost?
     \begin{itemize}
-        \item \textit{H1:} \texttt{patchcore} will substantially outperform both baselines in detection and pixel localization because mid-level local patch matching avoids texture blurring (which degrades \texttt{autoencoder}) and global spatial averaging (which blinds \texttt{one\_class} to small rotated defects).
+        \item \textit{H1:} PatchCore will outperform both baselines because mid-level local patch matching avoids texture blurring (which degrades CAE) and global spatial averaging (which blinds OC-SVM to small rotated defects).
     \end{itemize}
-    \item \textbf{RQ2 (Preprocessing \& Threshold Validity):} Does standard $256 \rightarrow 224$ center-cropping discard critical defect information, and how stable is validation-only \texttt{P95} thresholding relative to \texttt{P90} under small validation sets?
+    \item \textbf{RQ2 (Preprocessing \& Threshold Validity):} How severely does $256 \rightarrow 224$ center-cropping truncate ground-truth masks, and how stable and cost-effective is validation P95 relative to P90--P80?
     \begin{itemize}
-        \item \textit{H2:} Center-cropping will preserve image-level labels but partially truncate defects located near image boundaries; meanwhile, \texttt{P95} thresholds derived from $\sim 50$ validation images will exhibit high bootstrap variance on heavy-tailed categories, whereas \texttt{P90} will improve recall at a measurable FPR cost.
+        \item \textit{H2:} Center-cropping will preserve image-level defect presence while clipping peripheral defects; P95 estimates from $42$--$64$ validation images will show high bootstrap variance on heavy-tailed parts, while lower percentiles will cut expected cost when missed defects carry higher penalties.
     \end{itemize}
-    \item \textbf{RQ3 (Few-Shot Reference Diversity):} As normal training samples decrease toward $N=10$, does patch multiplicity alone sustain PatchCore performance, or does degradation depend on category-level pose/appearance diversity and memory-bank coverage?
+    \item \textbf{RQ3 (Few-Shot Degradation \& Diversity):} How does each paradigm degrade as normal training samples drop from full data to $N=10$, and does patch multiplicity alone govern PatchCore generalization?
     \begin{itemize}
-        \item \textit{H3:} Because patches within an image are spatially correlated rather than independent observations, categories with low geometric variation will remain robust at $N=10$, whereas categories with wide pose variation (\textit{screw}) will degrade sharply due to incomplete manifold coverage.
+        \item \textit{H3:} Because intra-image patches are spatially correlated, PatchCore will remain stable at $N=10$ on aligned or homogeneous categories but degrade sharply on $360^\circ$-rotated parts (\textit{screw}) where $10$ images under-cover normal poses.
     \end{itemize}
 \end{itemize}
 
-\subsection{Dataset, Zero-Leakage Protocol, and Preprocessing Audit}
-We evaluate on five MVTec AD categories~\cite{bergmann2019mvtec} totaling $1{,}267$ normal training/validation images and $584$ test images ($181$ normal, $403$ defective): \textit{bottle} ($167$ train / $42$ val / $20$ good + $63$ defect test), \textit{carpet} ($224$ / $56$ / $28$ + $89$), \textit{leather} ($196$ / $49$ / $32$ + $92$), \textit{screw} ($256$ / $64$ / $41$ + $119$), and \textit{transistor} ($170$ / $43$ / $60$ + $40$). For every category, \texttt{train/good} is deterministically partitioned into $80\%$ training and $20\%$ normal-only validation (\texttt{seed=42}). The official test set is strictly held out for final reporting; hyperparameters, best checkpoints, and binary decision thresholds are never tuned on test labels.
-
-All images undergo shared preprocessing: bilinear resizing to $256\times 256$, center-cropping to $224\times 224$, and ImageNet normalization. Ground-truth binary masks use nearest-neighbor resizing to $256\times 256$ followed by $224\times 224$ center-cropping. To verify RQ2, we audit all $403$ raw ground-truth defect masks by measuring pixel counts before ($256\times 256$) and after ($224\times 224$) center-cropping, recording the fraction of border-affected images, completely erased masks, and percentage area lost.
-
 \subsection{Compared Anomaly Detection Architectures}
-All models inherit a common \texttt{BaseAnomalyMethod} interface consuming identical tensors and exporting image scores (higher means more anomalous) plus optional $[224, 224]$ pixel anomaly maps:
+All implementations share a common \texttt{BaseAnomalyMethod} interface consuming $[3, 224, 224]$ tensors and returning image anomaly scores (higher indicates greater anomaly) plus optional $[224, 224]$ pixel maps:
 \begin{enumerate}
-    \item \textbf{Convolutional Autoencoder (\texttt{autoencoder}):} A four-stage symmetric CNN maps $[3, 224, 224]$ inputs to a $[128, 14, 14]$ latent bottleneck ($\text{base\_channels}=32$). The decoder employs bilinear upsampling followed by $3\times 3$ convolutions (avoiding transposed-convolution checkerboard artifacts). Each per-category model is trained for $40$ epochs (Adam, $\text{lr}=10^{-3}$, weight decay $10^{-5}$, batch size $16$) using combined reconstruction loss $\mathcal{L} = \text{MSE} + 0.5\cdot L_1$, selecting the lowest validation-loss checkpoint. Pixel error maps are smoothed with a Gaussian kernel ($\sigma=2.0$), and image scores equal the mean of the top $2\%$ highest-error pixels (\texttt{topk\_mean}).
-    \item \textbf{Multi-Scale One-Class SVM (\texttt{one\_class}):} Using a frozen ImageNet-pretrained \texttt{WideResNet50-2} backbone, we extract feature maps from \texttt{layer2}, \texttt{layer3}, and \texttt{layer4}, apply both Global Average and Global Max Pooling per layer, concatenate, and $\ell_2$-normalize into a $7{,}168$-dimensional descriptor. Features are standardized (\texttt{StandardScaler}), compressed via \texttt{PCA} retaining $95\%$ variance ($137$--$206$ dimensions across categories), and fit with an RBF \texttt{OneClassSVM} ($\nu=0.05$, $\gamma=\text{'scale'}$). Because the validation set contains no defects, $\nu=0.05$ aligns directly with the $5\%$ tail of the \texttt{P95} threshold rule. Image scores are computed as $s(x) = -f_{\text{decision}}(x)$.
-    \item \textbf{PatchCore Memory Bank (\texttt{patchcore} \& \texttt{patchcore\_refined}):} Following Roth et al.~\cite{roth2022towards}, intermediate \texttt{WideResNet50-2} maps (\texttt{layer2} and \texttt{layer3}) are smoothed via $3\times 3$ average pooling ($\text{stride}=1$), bilinearly aligned to a $28\times 28$ grid ($1{,}536$ channels), and projected via a deterministic random orthogonalized matrix to $D=384$. Across $167$--$256$ training images, this yields $130{,}928$--$200{,}704$ raw patches per category. We apply $k$-Center Greedy coreset subsampling~\cite{sener2018active} configured at ratio $0.10$ with cap $M_{\max}=10{,}000$ patches/category (yielding effective retention ratios of $4.98\%$--$7.64\%$). Test patches are scored by nearest-neighbor Euclidean distance to the coreset, reweighted using $k=9$ local density neighbors (PatchCore Eq.~6), and upsampled to $224\times 224$ with Gaussian smoothing ($\sigma=4.0$). We also evaluate a higher-capacity variant, \texttt{patchcore\_refined}, increasing projection dimension to $D=512$, coreset cap to $M_{\max}=15{,}000$ ($7.47\%$--$11.46\%$ retention), $k=5$, and $\sigma=3.5$.
+    \item \textbf{Convolutional Autoencoder (CAE):} A four-stage symmetric CNN maps $[3, 224, 224]$ inputs to a $[128, 14, 14]$ latent tensor ($\text{base\_channels}=32$, $6{:}1$ spatial-channel compression) and reconstructs via bilinear upsampling plus $3\times 3$ convolutions to avoid checkerboard artifacts. Each per-category network trains under a fixed-epoch schedule of $40$ epochs using AdamW~\cite{loshchilov2019decoupled} ($\text{lr}=10^{-3}$, weight decay $10^{-5}$, batch size $16$) with cosine annealing and loss $\mathcal{L} = \text{MSE} + 0.5\cdot L_1$, retaining the lowest validation-loss checkpoint. Consequently, total gradient updates scale with dataset size ($40$ steps at $N=10$ vs.\ $440$--$640$ at full data). Pixel error maps are smoothed with a Gaussian kernel ($\sigma=2.0$), and image scores take the mean of the top $2\%$ highest-error pixels.
+    \item \textbf{Multi-Scale One-Class SVM (OC-SVM):} Using a frozen ImageNet-pretrained WideResNet-50-2 backbone~\cite{zagoruyko2016wide,deng2009imagenet}, we extract \texttt{layer2}, \texttt{layer3}, and \texttt{layer4} maps, concatenate Global Average and Global Max Pooling per layer, and $\ell_2$-normalize into a $7{,}168$-dimensional descriptor. Features are standardized, compressed via PCA~\cite{pedregosa2011scikit} retaining $95\%$ variance ($137$--$206$ components on full data; capped at $\le N-1=9$ components when $N=10$), and fit with an RBF OC-SVM ($\nu=0.05$, $\gamma=\text{'scale'}$, aligning $\nu=0.05$ with the nominal $5\%$ P95 tail without test tuning, corresponding to $0.5$ nominal outliers at $N=10$). Scores are defined as $s(x) = -f_{\text{decision}}(x)$.
+    \item \textbf{PatchCore and PatchCore-R:} Following~\cite{roth2022towards}, intermediate WideResNet-50-2 maps (\texttt{layer2} and \texttt{layer3}) undergo $3\times 3$ stride-$1$ average pooling and bilinear alignment to a $28\times 28$ grid ($1{,}536$ channels concatenated directly without channel-balancing pooling), followed by a deterministic column-$\ell_2$-normalized Gaussian random projection to $D=384$ stored directly in the memory bank. Across $167$--$256$ training images, raw banks contain $130{,}928$--$200{,}704$ patches. Greedy $k$-center subsampling~\cite{sener2018active} configured with ratio $0.10$ and upper cap $M_{\max}=10{,}000$ reaches the cap for all five full-data categories ($4.98\%$--$7.64\%$ effective retention), whereas at $N=10$ ($7{,}840$ raw patches) the $0.10$ ratio yields $784$ coreset patches. Test patches are scored by Euclidean nearest-neighbor distance, density-reweighted over $k=9$ neighbors (PatchCore Eq.~6), and Gaussian-smoothed ($\sigma=4.0$). To test joint sensitivity to capacity and neighborhood scale, \textbf{PatchCore-R} modifies four hyperparameters simultaneously: $D=512$, ratio $0.20$ with $M_{\max}=15{,}000$ ($7.47\%$--$11.46\%$ full retention), $k=5$, and $\sigma=3.5$.
 \end{enumerate}
 
-\subsection{Evaluation, Bootstrap Stability, and Diversity Metrics}
-Image-level discrimination is measured via threshold-free \textbf{Image AUROC}, alongside \textbf{Precision}, \textbf{Recall}, \textbf{F1}, and \textbf{FPR} evaluated at the category-specific validation $95$th percentile $\tau_c = \text{Percentile}_{95}(\{s_i \mid i \in \text{val}_c\})$. Pixel-level localization is evaluated via \textbf{Pixel AUROC} and \textbf{Per-Region Overlap (PRO)}~\cite{bergmann2021mvtec}, which weights each connected ground-truth defect component equally and integrates the mean region overlap curve over $\text{FPR} \in [0, 0.3]$ normalized by $0.3$.
+\subsection{Evaluation, Bootstrap, Cost, and Diversity Metrics}
+Image-level ranking is measured via threshold-free \textbf{Image AUROC}, alongside \textbf{Precision}, \textbf{Recall}, \textbf{F1}, and \textbf{FPR} at the category-specific normal validation quantile $\tau_c(p) = \text{Percentile}_p(\{s_i \mid i \in \text{val}_c\})$, defaulting to $p=95$ (P95). Pixel localization is measured via \textbf{Pixel AUROC} and \textbf{Pixel PRO}~\cite{bergmann2020uninformed,bergmann2021mvtec}, which weights each connected defect component equally and integrates mean overlap over $\text{FPR} \in [0, 0.3]$ normalized by $0.3$.
 
-To assess threshold stability (RQ2), we perform $B=1{,}000$ bootstrap resamples of each category's validation normal scores ($n_{\text{val}} \in [42, 64]$), recomputing $\tau_b$ at both \texttt{P90} and \texttt{P95} and reporting standard deviations and $95\%$ confidence intervals (CIs) for threshold, Recall, and FPR. For few-shot analysis (RQ3), training sets are deterministically subsampled to $N \in \{10, 25, 50, 100, \text{full}\}$ images per category (\texttt{seed=42}) while keeping validation and test splits unchanged. To characterize normal-manifold spread across categories, we compute three geometric statistics on each category's saved full PatchCore coreset memory bank: mean $\ell_2$ dispersion from the bank centroid, spectral effective rank $\exp(-\sum_i p_i \log p_i)$ of centered singular values, and mean $5$-NN intra-bank coverage radius.
+For \textbf{RQ2}, we audit all $403$ ground-truth masks before ($256\times 256$) and after ($224\times 224$) cropping. We run $B=1{,}000$ bootstrap resamples~\cite{efron1994introduction} of normal validation scores ($n_{\text{val}} \in [42, 64]$) at P90 and P95 to obtain standard deviations and $95\%$ confidence intervals (CIs). As a \emph{post-hoc operating-point sensitivity analysis} (thresholds $\tau_c(p)$ are derived strictly from normal validation data and never tuned on test labels), we evaluate both test-split normalized cost and prevalence-weighted expected cost over all eight percentiles $p \in \{80, 85, 90, 92.5, 95, 97.5, 99, 99.5\}$:
+\begin{equation}
+C_{\text{test}}(p; r) = \frac{\mathrm{FP} + r \cdot \mathrm{FN}}{N_{\text{test}}}, \quad E[C(p; r, \pi)] = (1-\pi)\,\mathrm{FPR} + \pi r (1-\mathrm{Recall}),
+\label{eq:cost}
+\end{equation}
+where $r = c_{\text{FN}}/c_{\text{FP}} \in \{1, 5, 10\}$ and $\pi$ denotes defect prevalence ($\pi_{\text{test}} = 403/584 \approx 69\%$ on MVTec AD test splits vs.\ realistic factory rates $\pi \in \{1\%, 5\%\}$). Note that $C_{\text{test}}$ equals $E[C(p; r, \pi_{\text{test}})]$ evaluated on observed test counts.
+For \textbf{RQ3}, training splits are deterministically subsampled to $N \in \{10, 25, 50, 100, \text{full}\}$ images per category (\texttt{seed=42}) for all three methods while holding validation and test sets constant. To characterize category manifold complexity, we measure three geometric statistics on each saved full PatchCore coreset ($10{,}000$ patches, $2{,}500$-patch sample for SVD/k-NN): mean $\ell_2$ dispersion from the bank centroid, spectral effective rank $\exp(-\sum_i p_i \log p_i)$ of centered singular values~\cite{roy2007effective}, and mean $5$-NN intra-bank coverage radius.
+
+\section{Experimental Setup}
+\textbf{Dataset and Zero-Leakage Splits.} We evaluate on five MVTec AD categories~\cite{bergmann2019mvtec} totaling $1{,}267$ normal training/validation images and $584$ test images ($181$ good, $403$ defective): \textit{bottle} ($167$ train / $42$ val / $20$ good + $63$ defect test), \textit{carpet} ($224$ / $56$ / $28$ + $89$), \textit{leather} ($196$ / $49$ / $32$ + $92$), \textit{screw} ($256$ / $64$ / $41$ + $119$), and \textit{transistor} ($170$ / $43$ / $60$ + $40$). Each \texttt{train/good} folder is partitioned $80\%/20\%$ into train and normal-only validation (\texttt{seed=42}) enforced by automated schema checks; test images are strictly held out until final reporting.
+
+\textbf{Shared Preprocessing.} Images are bilinearly resized to $256\times 256$, center-cropped to $224\times 224$, and ImageNet-normalized; binary masks undergo nearest-neighbor resizing to $256\times 256$ followed by $224\times 224$ center-cropping.
+
+\textbf{Hardware, Software, and Reproducibility.} All training, inference latency (\texttt{ms/img}), and fitting-time (\texttt{Fit (s)}) benchmarks were executed on a single Google Colab NVIDIA T4 GPU runtime, while post-hoc audits and unit tests ran on Python~3.11 with PyTorch, torchvision, scikit-learn~\cite{pedregosa2011scikit}, SciPy, and NumPy. All YAML configs, deterministic scripts, and an automated \texttt{pytest} suite are publicly available in our repository.\footnote{\url{https://github.com/KNV-DSEB/VISUAL-ANOMALY-INSPECTION}}
 
 \section{Results}
 
-\subsection{Overall Cross-Paradigm Comparison}
-Table~\ref{tab:main_comparison} summarizes mean performance and computational footprint across the five MVTec AD categories. \texttt{patchcore} dominates image-level detection ($0.9702$ Image AUROC, $0.8692$ F1) and pixel-level localization ($0.9820$ Pixel AUROC, $0.9291$ Pixel PRO), surpassing \texttt{autoencoder} by $+0.2879$ Image AUROC and $+0.3158$ Pixel PRO. \texttt{one\_class} ranks second in detection ($0.8046$ Image AUROC, $0.7149$ F1) with the fastest fitting time ($51.30\,\text{s}$ total), though it provides no pixel maps. \texttt{autoencoder} achieves the lowest inference latency ($47.41\,\text{ms/img}$) and smallest checkpoint ($3.40\,\text{MB/cat}$), but incurs the longest training time ($2{,}410.60\,\text{s}$) and highest false-positive rate ($0.3295$). Meanwhile, \texttt{patchcore\_refined} reduces mean FPR to $0.0896$ and marginally lifts Pixel PRO ($0.9298$) at roughly double the artifact size ($29.92\,\text{MB/cat}$).
-
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
-\caption{Mean Benchmark Performance and Resource Footprint Across Five MVTec AD Categories (Val \texttt{P95} Threshold)}
+\caption{Mean Benchmark Performance and Resource Footprint Across Five MVTec AD Categories (Val P95 Threshold, Colab T4 GPU)}
 \label{tab:main_comparison}
 \footnotesize
-\setlength{\tabcolsep}{4.0pt}
+\setlength{\tabcolsep}{4.5pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccccccccc@{}}
 \toprule
-\textbf{Method / Run} & \textbf{Img AUROC}$\uparrow$ & \textbf{F1}$\uparrow$ & \textbf{Prec.}$\uparrow$ & \textbf{Recall}$\uparrow$ & \textbf{FPR}$\downarrow$ & \textbf{Pix AUROC}$\uparrow$ & \textbf{Pix PRO}$\uparrow$ & \textbf{ms/img}$\downarrow$ & \textbf{MB/cat}$\downarrow$ & \textbf{Fit (s)}$\downarrow$ \\
+\textbf{Method / Variant} & \textbf{Img AUROC}$\uparrow$ & \textbf{F1}$\uparrow$ & \textbf{Prec.}$\uparrow$ & \textbf{Recall}$\uparrow$ & \textbf{FPR}$\downarrow$ & \textbf{Pix AUROC}$\uparrow$ & \textbf{Pix PRO}$\uparrow$ & \textbf{ms/img}$\downarrow$ & \textbf{MB/cat}$\downarrow$ & \textbf{Fit (s)}$\downarrow$ \\
 \midrule
-\texttt{autoencoder}       & 0.6823 & 0.5212 & 0.8097 & 0.4734 & 0.3295 & 0.7916 & 0.6133 & \textbf{47.41} & \textbf{3.40} & 2410.60 \\
-\texttt{one\_class}         & 0.8046 & 0.7149 & 0.8022 & 0.7007 & 0.1972 & ---    & ---    & 52.74          & 9.48          & \textbf{51.30} \\
-\texttt{patchcore}         & \textbf{0.9702} & \textbf{0.8692} & 0.9441 & \textbf{0.8296} & 0.1057 & \textbf{0.9820} & 0.9291 & 56.99 & 15.66 & 310.53 \\
-\texttt{patchcore\_refined}& 0.9674 & 0.8519 & \textbf{0.9462} & 0.7974 & \textbf{0.0896} & 0.9819 & \textbf{0.9298} & 59.89 & 29.92 & 566.11 \\
+CAE         & 0.6823 & 0.5212 & 0.8097 & 0.4734 & 0.3295 & 0.7916 & 0.6133 & \textbf{47.41} & \textbf{3.40} & 2410.60 \\
+OC-SVM      & 0.8046 & 0.7149 & 0.8022 & 0.7007 & 0.1972 & ---    & ---    & 52.74          & 9.48          & \textbf{51.30} \\
+PatchCore   & \textbf{0.9702} & \textbf{0.8692} & 0.9441 & \textbf{0.8296} & 0.1057 & \textbf{0.9820} & 0.9291 & 56.99 & 15.66 & 310.53 \\
+PatchCore-R & 0.9674 & 0.8519 & \textbf{0.9462} & 0.7974 & \textbf{0.0896} & 0.9819 & \textbf{0.9298} & 59.89 & 29.92 & 566.11 \\
 \bottomrule
 \end{tabular}%
 }
 \end{table*}
 
-\subsection{Per-Category Breakdown and Pixel Localization}
-Category-level metrics in Table~\ref{tab:per_category} reveal stark mechanistic contrasts behind the aggregate means. On stationary surfaces, \texttt{one\_class} performs strongly (\textit{leather}: $1.0000$, \textit{bottle}: $0.9623$, \textit{carpet}: $0.9516$), yet collapses to $0.4036$ Image AUROC on \textit{screw} because global average/max pooling blurs tiny head and thread scratches across $360^\circ$ rotations. Conversely, \texttt{autoencoder} localizes smooth \textit{leather} reasonably well ($0.9634$ Pixel AUROC, $0.8997$ PRO) but fails on stochastic textile weave (\textit{carpet}: $0.4438$ Image AUROC, $0.3196$ PRO), where high-frequency normal threads inflate reconstruction residuals. \texttt{patchcore} maintains $>0.93$ Image AUROC and $>0.90$ PRO across all five categories, reaching $1.0000$ Image AUROC on \textit{bottle} and $0.9638$ on \textit{transistor}. Increasing memory capacity in \texttt{patchcore\_refined} specifically boosts \textit{screw} F1 from $0.6667$ to $0.7128$ and \textit{screw} PRO from $0.9156$ to $0.9227$, though at lower recall on \textit{transistor} ($0.5250$ vs.\ $0.7000$) under \texttt{P95}. Qualitative inspection of \textit{screw} heatmaps (Fig.~\ref{fig:gallery_screw}) confirms that \texttt{patchcore} sharply isolates fine scratches and manipulated fronts whereas \texttt{autoencoder} exhibits elevated background residuals along screw threads.
+\subsection{Overall Cross-Paradigm Comparison}
+Table~\ref{tab:main_comparison} reports mean performance and compute footprint across the five categories at P95. PatchCore achieves the strongest overall detection ($0.9702$ Image AUROC, $0.8692$ F1) and localization ($0.9820$ Pixel AUROC, $0.9291$ PRO), exceeding CAE by $+0.2879$ Image AUROC and $+0.3158$ PRO while reducing FPR from $0.3295$ to $0.1057$. OC-SVM ranks second in detection ($0.8046$ AUROC) with the shortest fit time ($51.30$\,s total), but provides no spatial map. CAE offers the lowest latency ($47.41$\,ms/img) and checkpoint size ($3.40$\,MB/cat) at the expense of $2{,}410.60$\,s training time and high false alarms. PatchCore-R lowers mean FPR to $0.0896$ and edges PRO to $0.9298$, yet doubles storage ($29.92$\,MB/cat) and reduces P95 Recall ($0.7974$ vs.\ $0.8296$).
 
-\begin{table}[t]
+Our PatchCore mean Image AUROC ($0.9702$, including $0.9324$ on \textit{screw} and $0.9575$ on \textit{carpet}) is lower than the $\sim 99\%$ reported across $15$ MVTec AD categories in~\cite{roth2022towards} even though~\cite{roth2022towards} retains strong accuracy down to $1\%$ coreset subsampling. Pending isolated ablations, this gap is potentially attributable to four deliberate protocol and implementation differences: (1) holding out $20\%$ of \texttt{train/good} for zero-leakage validation (reducing \textit{screw} training images from $320$ to $256$), (2) storing $D=384$ random-projected embeddings directly in the memory bank rather than full $1{,}024$-d features, (3) concatenating raw \texttt{layer2} ($512$\,ch) and \texttt{layer3} ($1{,}024$\,ch) features without per-layer channel-balancing pooling, and (4) single-backbone $224\times 224$ evaluation without multi-backbone ensembling.
+
+\subsection{Per-Category Breakdown and Pixel Localization}
+Table~\ref{tab:per_category} exposes sharp mechanistic failure modes hidden behind aggregate averages. OC-SVM excels on aligned surfaces (\textit{leather}: $1.0000$, \textit{bottle}: $0.9623$, \textit{carpet}: $0.9516$) but drops to $0.4036$ on \textit{screw}, where global pooling dilutes small head and thread scratches across $360^\circ$ rotations. Conversely, CAE localizes smooth \textit{leather} well ($0.963$ Pixel AUROC, $0.900$ PRO) yet scores $0.4438$ Image AUROC on \textit{carpet}; because high-frequency normal weave produces higher reconstruction residuals than smooth color or hole defects, defective carpets occasionally yield lower MSE/L1 error than defect-free weave. PatchCore exceeds $0.93$ Image AUROC and $0.90$ PRO on all five categories, and qualitative maps on \textit{screw} (Fig.~\ref{fig:gallery_screw}) confirm precise localization of thread and tip anomalies where CAE fires noisily along normal threads. Varying all four parameters in PatchCore-R raises \textit{screw} F1 ($0.6667 \rightarrow 0.7128$) and PRO ($0.916 \rightarrow 0.923$), but lowers \textit{transistor} P95 Recall ($0.7000 \rightarrow 0.5250$).
+
+\begin{table}[!htbp]
 \centering
 \caption{Per-Category Image AUROC and Pixel Localization (AUROC / PRO)}
 \label{tab:per_category}
@@ -138,7 +163,7 @@ Category-level metrics in Table~\ref{tab:per_category} reveal stark mechanistic 
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Category} & \textbf{AE} & \textbf{OC-SVM} & \textbf{PatchCore} & \textbf{PC-Refined} \\
+\textbf{Category} & \textbf{CAE} & \textbf{OC-SVM} & \textbf{PatchCore} & \textbf{PatchCore-R} \\
 \midrule
 \multicolumn{5}{@{}l}{\textit{Image-Level AUROC}} \\
 \textit{bottle}     & 0.8897 & 0.9623 & \textbf{1.0000} & \textbf{1.0000} \\
@@ -158,31 +183,33 @@ Category-level metrics in Table~\ref{tab:per_category} reveal stark mechanistic 
 }
 \end{table}
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=\linewidth]{figures/gallery_screw.png}
-\caption{Qualitative defect localization on \textit{screw} (Input, Ground Truth, Autoencoder error map, and PatchCore anomaly map). PatchCore pinpoints localized tip and thread defects with minimal background noise.}
+\includegraphics[width=0.62\textwidth]{figures/gallery_screw.png}
+\caption{Qualitative defect localization on \textit{screw} (Input, Ground Truth, CAE error map, and PatchCore anomaly map). PatchCore isolates localized tip and thread defects, whereas CAE exhibits elevated residuals along normal screw threads.}
 \label{fig:gallery_screw}
-\end{figure}
+\end{figure*}
 
 \subsection{Preprocessing Center-Crop Audit}
-Auditing all $403$ ground-truth defect masks under \texttt{Resize(256)+CenterCrop(224)} (Fig.~\ref{fig:crop_audit}) shows that \textbf{zero} defect masks are completely erased ($0/403$), preserving image-level defect ground truth across the benchmark. However, $43$ of $403$ defect images ($10.67\%$) touch the cropped border and lose part of their anomalous region, with an overall mean mask area loss of $1.69\%$ (and $15.79\%$ among the $43$ affected images). Border truncation concentrates heavily in specific failure modes: $22.50\%$ ($9/40$) of \textit{transistor} defect images (specifically $60.0\%$ of \textit{misplaced} and $30.0\%$ of \textit{bent\_lead}, losing up to $38.12\%$ mask area), $12.36\%$ ($11/89$) of \textit{carpet} images (up to $65.22\%$ on \textit{color}), and $9.24\%$ ($11/119$) of \textit{screw} images---all $11$ occurring in \textit{manipulated\_front} ($45.83\%$ of that defect type, losing up to $53.70\%$ area). \textit{Leather} ($8.70\%$) and \textit{bottle} ($6.35\%$) exhibit smaller border effects.
+Auditing all $403$ ground-truth defect masks under $256 \rightarrow 224$ center-cropping (Fig.~\ref{fig:crop_audit}) shows \textbf{zero} completely erased masks ($0/403$), preserving pixel-aligned ground truth on every image. However, $43/403$ images ($10.67\%$) lose border pixels ($1.69\%$ mean area loss overall; $15.79\%$ among affected masks). Truncation concentrates in \textit{transistor} ($22.50\%$, $9/40$, including $60.0\%$ of \textit{misplaced} and $30.0\%$ of \textit{bent\_lead} losing up to $38.12\%$ area), \textit{carpet} ($12.36\%$, up to $65.22\%$), and \textit{screw} ($9.24\%$, all $11$ in \textit{manipulated\_front}, $45.83\%$ of that defect type losing up to $53.70\%$). Because image-level defect labels remain $y=1$ regardless of cropping, stripping up to half of a peripheral defect's signal potentially degrades image-level recall on \textit{transistor} and \textit{screw}.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/preprocessing_crop_audit.png}
-\caption{Ground-truth mask audit for $256 \rightarrow 224$ center-cropping across $403$ defect images: percentage of border-affected images (left) and mean mask area lost (right).}
+\caption{Ground-truth mask audit under $256 \rightarrow 224$ center-cropping across $403$ defect images: border-affected fraction (left) and mean area lost (right).}
 \label{fig:crop_audit}
 \end{figure}
 
-\subsection{Threshold Stability and P90 vs.\ P95 Operating Points}
-Table~\ref{tab:p90_p95} and Fig.~\ref{fig:threshold_stability} quantify both validation-quantile bootstrap uncertainty ($B=1{,}000$) and the explicit Recall--FPR trade-off between \texttt{P90} and \texttt{P95}. Because validation sets contain only $42$--$64$ normal images, \texttt{P95} estimates rely on the upper $2$--$3$ normal samples, producing wide $95\%$ bootstrap confidence intervals on heavy-tailed categories. Specifically, for \texttt{patchcore} at \texttt{P95}, \textit{screw} ($n_{\text{val}}=64$) yields $50.42\%$ Recall with $\sigma = 20.19\%$ ($95\%$ CI: $[16.81\%, 80.67\%]$), and \textit{transistor} ($n_{\text{val}}=43$) yields $70.00\%$ Recall with $\sigma = 20.10\%$ ($95\%$ CI: $[40.00\%, 100.00\%]$).
+\subsection{Threshold Stability, Calibration Shift, and Cost Sensitivity}
+Table~\ref{tab:p90_p95} and Fig.~\ref{fig:threshold_stability} quantify validation-quantile bootstrap uncertainty ($B=1{,}000$) alongside P90 vs.\ P95 trade-offs. Because $n_{\text{val}} \in [42, 64]$, P95 tracks the upper $2$--$3$ normal validation scores, inducing wide $95\%$ CIs on heavy-tailed PatchCore categories: \textit{screw} ($n_{\text{val}}=64$) exhibits $0.504$ Recall with $\sigma = 20.19$\,pp ($95\%$ CI: $[16.81\%, 80.67\%]$), and \textit{transistor} ($n_{\text{val}}=43$) exhibits $0.700$ Recall with $\sigma = 20.10$\,pp ($95\%$ CI: $[40.00\%, 100.00\%]$).
 
-Shifting the operating point from \texttt{P95} to \texttt{P90} consistently increases Recall across all methods, but always carries an explicit FPR penalty: on \texttt{patchcore}, mean Recall rises by $+11.77\%$ ($82.96\% \rightarrow 94.73\%$, driven by \textit{screw} $50.42\% \rightarrow 78.15\%$ and \textit{transistor} $70.00\% \rightarrow 100.00\%$), while mean FPR rises by $+7.67\%$ ($10.57\% \rightarrow 18.24\%$, notably \textit{carpet} $25.00\% \rightarrow 39.29\%$ and \textit{leather} $18.75\% \rightarrow 31.25\%$). Across the baselines, \texttt{patchcore\_refined} shows a smaller Recall gain ($79.74\% \rightarrow 84.55\%$) for $+8.00\%$ FPR, \texttt{one\_class} gains $+2.13\%$ Recall for $+9.06\%$ FPR, and \texttt{autoencoder} gains $+3.36\%$ Recall at an already high FPR ($32.95\% \rightarrow 34.26\%$).
+A notable empirical finding is \textbf{validation-to-test calibration shift}: nominal tail rates at P80/P90/P95/P99 ($20\%/10\%/5\%/1\%$) yield empirical test FPRs of $29.35\%/18.24\%/10.57\%/2.54\%$ on PatchCore ($1.47\times$--$2.54\times$ higher than nominal, peaking at $25.0\%$ on \textit{carpet} at P95). Similar inflation occurs for OC-SVM ($19.72\%$ test FPR at P95) and CAE ($32.95\%$). This indicates that finite validation samples from \texttt{train/good} under-estimate extreme normal test tails (with small test normal counts of $20$--$60$ per category), which also weakens the nominal alignment between OC-SVM $\nu=0.05$ and realized test FPR.
 
-\begin{table}[t]
+Although shifting from P95 to P90 lowers thresholds monotonically, the marginal trade-off differs sharply across methods: PatchCore gains $+11.77$\,pp mean Recall ($0.8296 \rightarrow 0.9473$, lifting F1 to $0.9332$) for $+7.67$\,pp FPR, whereas OC-SVM gains only $+2.13$\,pp Recall for $+9.06$\,pp FPR. Crucially, post-hoc cost modeling via Eq.~\eqref{eq:cost} across all eight percentiles (Table~\ref{tab:cost_sweep}, Fig.~\ref{fig:cost_curve}) demonstrates that \textbf{optimal percentiles reverse with defect prevalence $\pi$}. On the defect-rich MVTec AD test splits ($\pi_{\text{test}} \approx 69\%$), P90 minimizes $C_{\text{test}}$ at $r=1$ ($0.0904$) and P80 minimizes cost at $r=5, 10$ ($0.2410, 0.3979$). However, under realistic factory prevalence where normal parts dominate, false alarms carry much higher weight: at $\pi=5\%$ ($r=10$), the minimum shifts to P92.5 ($0.1752$ vs.\ $0.2998$ at P80), and at $\pi=1\%$ ($r=10$), P99.5 yields the lowest expected cost ($0.0510$), whereas P80 becomes nearly $6\times$ costlier ($0.2948$) due to its $29.35\%$ false-alarm rate.
+
+\begin{table}[!htbp]
 \centering
-\caption{P90 vs.\ P95 Operating Point Trade-off (Recall, FPR) and P95 Bootstrap Std}
+\caption{P90 vs.\ P95 Operating Trade-off and P95 Bootstrap Recall Std}
 \label{tab:p90_p95}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
@@ -191,86 +218,154 @@ Shifting the operating point from \texttt{P95} to \texttt{P90} consistently incr
 \toprule
 \textbf{Run / Scope} & \multicolumn{2}{c}{\textbf{P90}} & \multicolumn{2}{c}{\textbf{P95}} & \textbf{$\Delta$Rec} & \textbf{$\Delta$FPR} & \textbf{Rec Std} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
- & \textbf{Rec} & \textbf{FPR} & \textbf{Rec} & \textbf{FPR} & \textbf{(P90-95)} & \textbf{(P90-95)} & \textbf{(P95)} \\
+ & \textbf{Rec} & \textbf{FPR} & \textbf{Rec} & \textbf{FPR} & \textbf{(pp)} & \textbf{(pp)} & \textbf{(P95, pp)} \\
 \midrule
-\texttt{autoencoder} (mean)        & 0.507 & 0.343 & 0.473 & 0.330 & +0.034 & +0.013 & 0.034 \\
-\texttt{one\_class} (mean)         & 0.722 & 0.288 & 0.701 & 0.197 & +0.021 & +0.091 & 0.031 \\
-\texttt{patchcore\_ref.} (mean)    & 0.845 & 0.170 & 0.797 & 0.090 & +0.048 & +0.080 & 0.073 \\
-\texttt{patchcore} (mean)          & 0.947 & 0.182 & 0.830 & 0.106 & +0.118 & +0.077 & 0.087 \\
+CAE (mean)         & 0.507 & 0.343 & 0.473 & 0.330 & +3.36  & +1.31  & 3.41 \\
+OC-SVM (mean)      & 0.722 & 0.288 & 0.701 & 0.197 & +2.13  & +9.06  & 3.07 \\
+PatchCore-R (mean) & 0.845 & 0.170 & 0.797 & 0.090 & +4.81  & +8.00  & 7.27 \\
+PatchCore (mean)   & 0.947 & 0.182 & 0.830 & 0.106 & +11.77 & +7.67  & 8.71 \\
 \midrule
-\textit{PC: bottle} ($n=42$)       & 1.000 & 0.050 & 1.000 & 0.000 &  0.000 & +0.050 & 0.000 \\
-\textit{PC: carpet} ($n=56$)       & 0.955 & 0.393 & 0.944 & 0.250 & +0.011 & +0.143 & 0.027 \\
-\textit{PC: leather} ($n=49$)      & 1.000 & 0.313 & 1.000 & 0.188 &  0.000 & +0.125 & 0.006 \\
-\textit{PC: screw} ($n=64$)        & 0.782 & 0.073 & 0.504 & 0.024 & +0.277 & +0.049 & 0.202 \\
-\textit{PC: transistor} ($n=43$)   & 1.000 & 0.083 & 0.700 & 0.067 & +0.300 & +0.017 & 0.201 \\
+\textit{PC: bottle} ($n=42$)     & 1.000 & 0.050 & 1.000 & 0.000 & 0.00   & +5.00  & 0.00 \\
+\textit{PC: carpet} ($n=56$)     & 0.955 & 0.393 & 0.944 & 0.250 & +1.12  & +14.29 & 2.66 \\
+\textit{PC: leather} ($n=49$)    & 1.000 & 0.313 & 1.000 & 0.188 & 0.00   & +12.50 & 0.57 \\
+\textit{PC: screw} ($n=64$)      & 0.782 & 0.073 & 0.504 & 0.024 & +27.73 & +4.88  & 20.19 \\
+\textit{PC: transistor} ($n=43$) & 1.000 & 0.083 & 0.700 & 0.067 & +30.00 & +1.67  & 20.10 \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\begin{figure}[t]
+\begin{table}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{figures/threshold_stability_p90_p95.png}
-\caption{Bootstrap $95\%$ CI stability on PatchCore per category (left) and cross-method mean Recall vs.\ FPR comparison at \texttt{P90} and \texttt{P95} (right).}
+\caption{Post-Hoc PatchCore Cost Sensitivity Across All Eight Percentiles}
+\label{tab:cost_sweep}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+ & & & & \multicolumn{3}{c}{\textbf{Test Split ($\pi\approx 69\%$)}} & \multicolumn{2}{c}{\textbf{Factory ($r=10$)}} \\
+\cmidrule(lr){5-7} \cmidrule(lr){8-9}
+\textbf{Pct.} & \textbf{FPR}$\downarrow$ & \textbf{Rec}$\uparrow$ & \textbf{F1}$\uparrow$ & \textbf{$r=1$}$\downarrow$ & \textbf{$r=5$}$\downarrow$ & \textbf{$r=10$}$\downarrow$ & \textbf{$\pi=5\%$}$\downarrow$ & \textbf{$\pi=1\%$}$\downarrow$ \\
+\midrule
+P80.0 & 0.2935 & \textbf{0.9580} & 0.9152 & 0.1155 & \textbf{0.2410} & \textbf{0.3979} & 0.2998 & 0.2948 \\
+P85.0 & 0.2458 & 0.9540 & 0.9229 & 0.1044 & 0.2417 & 0.4134 & 0.2565 & 0.2479 \\
+P90.0 & 0.1824 & 0.9473 & \textbf{0.9332} & \textbf{0.0904} & 0.2478 & 0.4445 & 0.1996 & 0.1858 \\
+P92.5 & 0.1365 & 0.9088 & 0.9191 & 0.0998 & 0.3441 & 0.6496 & \textbf{0.1752} & 0.1442 \\
+P95.0 & 0.1057 & 0.8296 & 0.8692 & 0.1372 & 0.5624 & 1.0939 & 0.1856 & 0.1217 \\
+P97.5 & 0.0674 & 0.7319 & 0.7914 & 0.1844 & 0.8459 & 1.6728 & 0.1981 & 0.0935 \\
+P99.0 & 0.0254 & 0.6906 & 0.7516 & 0.1998 & 0.9636 & 1.9184 & 0.1788 & 0.0561 \\
+P99.5 & \textbf{0.0192} & 0.6795 & 0.7428 & 0.2048 & 0.9949 & 1.9825 & 0.1785 & \textbf{0.0510} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/threshold_stability_p90_p95.png}
+\caption{Bootstrap $95\%$ CI stability on PatchCore per category (left) and cross-method mean Recall vs.\ FPR comparison at P90 and P95 (right).}
 \label{fig:threshold_stability}
+\end{figure*}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/false_alarm_cost_patchcore.png}
+\caption{PatchCore mean operating rates (left) and post-hoc expected inspection cost across test ($\pi\approx 69\%$) and factory ($\pi \in \{1\%, 5\%\}$) defect prevalences (right).}
+\label{fig:cost_curve}
 \end{figure}
 
-\subsection{Few-Shot Sensitivity and Memory-Bank Diversity}
-At the aggregate mean level, reducing normal training samples from Full ($167$--$256$ images) down to $N=10$ lowers \texttt{patchcore} Image AUROC from $0.9702$ to $0.8793$ and Pixel PRO from $0.9291$ to $0.8862$---still ahead of full-data \texttt{one\_class} ($0.8046$ Image AUROC) and \texttt{autoencoder} ($0.6823$ Image AUROC, $0.6133$ PRO). However, per-category decomposition (Table~\ref{tab:fewshot} and Fig.~\ref{fig:fewshot_div}) shows that this average masks dramatic divergence despite every category receiving an identical raw budget of $10 \times 28 \times 28 = 7{,}840$ patch embeddings at $N=10$.
+\subsection{Cross-Paradigm Few-Shot Sensitivity and Reference Diversity}
+Table~\ref{tab:cross_fewshot} and Fig.~\ref{fig:cross_sensitivity} compare few-shot degradation across all three paradigms as $N$ decreases from full data to $N=10$. Under matched sample budgets, PatchCore consistently leads at every $N$, declining smoothly in mean Image AUROC from $0.9702$ to $0.8793$ ($-0.0909$) and in Pixel PRO from $0.9291$ to $0.8862$ ($-0.0429$). CAE degrades in both detection ($0.6770 \rightarrow 0.6126$) and localization ($0.6059 \rightarrow 0.4609$ PRO), though under the fixed $40$-epoch schedule this drop is confounded with fewer gradient updates ($40$ vs.\ $440$--$640$), and small fluctuations ($<0.01$, e.g., $N=100$ vs.\ full) fall within single-seed GPU training variance. Meanwhile, OC-SVM remains flat in aggregate ($0.8046 \rightarrow 0.8115$), as frozen global descriptors generalize on aligned textures (\textit{leather}: $0.9969$, \textit{carpet}: $0.9571$) while fluctuating near random on \textit{screw} ($0.5673$ at $N=10$ vs.\ $0.4036$ full, an inverted-ranking noise artifact below $0.5$).
 
-Specifically, categories with consistent global alignment or homogeneous texture suffer minimal loss at $N=10$: \textit{bottle} drops by only $0.0016$ ($1.0000 \rightarrow 0.9984$), \textit{leather} by $0.0020$ ($0.9976 \rightarrow 0.9956$), and \textit{carpet} by $0.0221$ ($0.9575 \rightarrow 0.9354$), while their Pixel PRO remains virtually unchanged ($\le 0.001$ drop). In contrast, \textit{transistor} drops by $0.0600$ ($0.9638 \rightarrow 0.9038$) and \textit{screw} suffers a severe $-0.3691$ AUROC collapse ($0.9324 \rightarrow 0.5632$, with PRO dropping $-0.1728$ from $0.9156 \rightarrow 0.7428$). Geometric inspection of the full PatchCore coreset banks explains why: \textit{screw} and \textit{transistor} exhibit substantially higher $\ell_2$ patch dispersion ($10.85$ and $10.31$) and sparser intra-bank $5$-NN coverage radii ($6.97$ and $7.54$) than \textit{leather} ($6.38$ dispersion, $5.53$ radius) or \textit{bottle} ($5.25$ radius). Because \textit{screw} undergoes arbitrary $360^\circ$ orientations across $256$ training images, $10$ normal images span only a sparse subset of rotational modes, leaving unseen normal orientations out-of-distribution relative to the memory bank.
-
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
-\caption{PatchCore Few-Shot Degradation ($N=10$ vs.\ Full) and Full Memory-Bank Geometric Diversity}
-\label{tab:fewshot}
+\caption{Cross-Paradigm Few-Shot Degradation ($N \in \{10..100, \text{Full}\}$)}
+\label{tab:cross_fewshot}
 \scriptsize
-\setlength{\tabcolsep}{2.5pt}
+\setlength{\tabcolsep}{3.0pt}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-\textbf{Category} & \textbf{AUROC} & \textbf{AUROC} & \textbf{Drop} & \textbf{PRO} & \textbf{Bank} & \textbf{5-NN} \\
- & \textbf{(N=10)} & \textbf{(Full)} & \textbf{(Full-10)} & \textbf{(N=10)} & \textbf{Disp.} & \textbf{Radius} \\
+\textbf{Normal} & \multicolumn{2}{c}{\textbf{CAE}} & \textbf{OC-SVM} & \multicolumn{3}{c}{\textbf{PatchCore}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-4} \cmidrule(lr){5-7}
+\textbf{Samples ($N$)} & \textbf{Img AUROC} & \textbf{PRO} & \textbf{Img AUROC} & \textbf{Img AUROC} & \textbf{Pix AUROC} & \textbf{PRO} \\
 \midrule
-\textit{bottle}     & 0.9984 & 1.0000 & 0.0016 & 0.9241 & 9.36  & 5.25 \\
-\textit{carpet}     & 0.9354 & 0.9575 & 0.0221 & 0.9102 & 6.75  & 5.93 \\
-\textit{leather}    & 0.9956 & 0.9976 & 0.0020 & 0.9643 & 6.38  & 5.53 \\
-\textit{screw}      & 0.5632 & 0.9324 & \textbf{0.3691} & 0.7428 & \textbf{10.85} & 6.97 \\
-\textit{transistor} & 0.9038 & 0.9638 & 0.0600 & 0.8894 & 10.31 & \textbf{7.54} \\
+$N=10$  & 0.6126 & 0.4609 & 0.8115 & \textbf{0.8793} & \textbf{0.9662} & \textbf{0.8862} \\
+$N=25$  & 0.6401 & 0.5122 & 0.7954 & \textbf{0.9045} & \textbf{0.9764} & \textbf{0.9072} \\
+$N=50$  & 0.6516 & 0.5259 & 0.8009 & \textbf{0.9229} & \textbf{0.9776} & \textbf{0.9155} \\
+$N=100$ & 0.6879 & 0.5630 & 0.8061 & \textbf{0.9434} & \textbf{0.9815} & \textbf{0.9274} \\
+Full    & 0.6770$^\dagger$ & 0.6059$^\dagger$ & 0.8046 & \textbf{0.9702} & \textbf{0.9820} & \textbf{0.9291} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\raggedright\tiny{$^\dagger$CAE sensitivity full re-run ($0.6770$ vs.\ $0.6823$ main run due to GPU training nondeterminism).}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/sample_sensitivity_curve.png}
+\caption{Cross-paradigm few-shot mean Image AUROC (left) and Pixel PRO (right) across $N \in \{10, 25, 50, 100, \text{full}\}$ normal training images.}
+\label{fig:cross_sensitivity}
+\end{figure}
+
+Decomposing $N=10$ results by category (Table~\ref{tab:fewshot}, Fig.~\ref{fig:fewshot_div}) clarifies why aggregate averages obscure category risk despite PatchCore receiving an identical raw budget of $10 \times 28 \times 28 = 7{,}840$ patches (subsampled at $0.10$ to $784$ coreset entries). Stationary or homogeneous categories suffer minimal PatchCore drop at $N=10$ (\textit{bottle}: $-0.0016$, \textit{leather}: $-0.0020$, \textit{carpet}: $-0.0221$, PRO loss $\le 0.001$), whereas \textit{transistor} drops by $0.0600$ and \textit{screw} collapses by $0.3691$ ($0.9324 \rightarrow 0.5632$, PRO $-0.1728$). Full coreset geometry contextualizes this divergence: \textit{bottle} shows high global centroid dispersion ($9.36$) due to contrasting intra-image regions (white background, body, dark neck), yet the lowest local $5$-NN radius ($5.25$) because parts repeat at canonical positions. Conversely, \textit{screw} combines high dispersion ($10.85$) and sparse $5$-NN radius ($6.97$) with continuous $360^\circ$ rotations across $256$ training images, leaving unseen angles uncovered at $N=10$. Notably, spectral effective rank $r_{\text{eff}}$ does not track few-shot collapse (\textit{screw}: $49$ vs.\ \textit{carpet}: $59$ and \textit{transistor}: $56$), because monochrome \textit{screw} images have lower linear global rank than stochastic color textures while their rotational variation forms a nonlinear manifold captured by local $5$-NN sparsity.
+
+\begin{table}[!htbp]
+\centering
+\caption{Per-Category $N=10$ Comparison and PatchCore Coreset Geometry}
+\label{tab:fewshot}
+\scriptsize
+\setlength{\tabcolsep}{2.0pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Category} & \textbf{CAE} & \textbf{OC-SVM} & \textbf{PC} & \textbf{PC} & \textbf{PC} & \textbf{Bank} & \textbf{$r_{\text{eff}}$} & \textbf{5-NN} \\
+ & \textbf{(N=10)} & \textbf{(N=10)} & \textbf{(N=10)} & \textbf{(Full)} & \textbf{Drop} & \textbf{Disp.} & & \textbf{Rad.} \\
+\midrule
+\textit{bottle}     & 0.7032 & 0.9270 & 0.9984 & 1.0000 & 0.0016 & 9.36  & 35 & 5.25 \\
+\textit{carpet}     & 0.4298 & 0.9571 & 0.9354 & 0.9575 & 0.0221 & 6.75  & 59 & 5.93 \\
+\textit{leather}    & 0.8281 & 0.9969 & 0.9956 & 0.9976 & 0.0020 & 6.38  & 54 & 5.53 \\
+\textit{screw}      & 0.6846 & 0.5673 & 0.5632 & 0.9324 & \textbf{0.3691} & \textbf{10.85} & 49 & 6.97 \\
+\textit{transistor} & 0.4175 & 0.6092 & 0.9038 & 0.9638 & 0.0600 & 10.31 & 56 & \textbf{7.54} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=\linewidth]{figures/fewshot_category_degradation.png}
-\caption{Per-category PatchCore few-shot Image AUROC curves from $N=10$ to Full (left) and full memory-bank $5$-NN coverage radius versus few-shot AUROC drop (right).}
+\includegraphics[width=0.88\textwidth]{figures/fewshot_category_degradation.png}
+\caption{Per-category PatchCore few-shot Image AUROC from $N=10$ to Full (left) and full memory-bank $5$-NN coverage radius versus few-shot AUROC drop (right).}
 \label{fig:fewshot_div}
-\end{figure}
+\end{figure*}
 
 \section{Discussion}
 
-\subsection{Evaluation of Hypotheses and Mechanistic Findings}
-Our empirical findings confirm \textbf{H1}: local mid-level feature memory (\texttt{patchcore}) avoids both the texture-reconstruction noise of \texttt{autoencoder} on \textit{carpet} ($0.9575$ vs.\ $0.4438$) and the spatial-averaging blindness of \texttt{one\_class} on \textit{screw} ($0.9324$ vs.\ $0.4036$). Increasing coreset density in \texttt{patchcore\_refined} improves fine-defect separation on \textit{screw} ($\text{F1}: 0.6667 \rightarrow 0.7128$) and reduces mean FPR ($10.57\% \rightarrow 8.96\%$), though the smaller neighborhood ($k=5$) slightly raises \texttt{P95} sensitivity on \textit{transistor}.
+\subsection{Evaluation of Hypotheses}
+Our experiments support \textbf{H1}: local mid-level feature memory (PatchCore) avoids both CAE texture blurring on \textit{carpet} ($0.9575$ vs.\ $0.4438$) and OC-SVM global spatial averaging on \textit{screw} ($0.9324$ vs.\ $0.4036$). PatchCore-R demonstrates that changing four parameters ($D$, cap, $k$, $\sigma$) shifts operating trade-offs---lifting \textit{screw} F1 ($0.6667 \rightarrow 0.7128$) and cutting mean FPR ($10.57\% \rightarrow 8.96\%$)---without improving mean AUROC or F1 over baseline PatchCore.
 
-Our audits also support \textbf{H2}. Although $256\rightarrow 224$ center-cropping never eliminates an entire defect label ($0/403$), truncating $22.50\%$ of \textit{transistor} and $45.83\%$ of \textit{screw/manipulated\_front} masks removes informative peripheral pixels---precisely on the categories where recall is hardest to maintain. Similarly, bootstrapping demonstrates that \texttt{P95} thresholds estimated from $42$--$64$ normal validation images exhibit $\sim 20\%$ recall standard deviation on \textit{screw} and \textit{transistor}. Moving to \texttt{P90} recovers $+11.77\%$ mean Recall on \texttt{patchcore} ($+27.73\%$ on \textit{screw}), confirming that operating-point selection must balance miss cost against a $+7.67\%$ FPR increase rather than treating \texttt{P95} as universally optimal.
+The preprocessing and calibration audits support \textbf{H2}. Although $256 \rightarrow 224$ center-cropping never eliminates an entire defect label ($0/403$), clipping $22.50\%$ of \textit{transistor} and $45.83\%$ of \textit{screw/manipulated\_front} masks removes peripheral anomaly signal on the hardest categories. Bootstrapping reveals $\sim 20$\,pp Recall standard deviation at P95 on \textit{screw} and \textit{transistor} alongside $1.5$--$2.5\times$ validation-to-test FPR inflation. Post-hoc cost sweeps further show that optimal operating percentiles depend jointly on defect prevalence $\pi$ and penalty ratio $r$---favoring P80--P90 on the defect-heavy test split ($\pi=69\%$), shifting to P92.5 at $\pi=5\%$, and reversing to P99.5 at low factory prevalence ($\pi=1\%$, $r=10$).
 
-Finally, our few-shot analysis validates \textbf{H3} and refines the interpretation of patch-based sample efficiency. Having $7{,}840$ patch embeddings from $N=10$ images does not equate to $7{,}840$ independent observations: intra-image patches are spatially correlated, and repeated views of aligned parts (\textit{bottle}, \textit{leather}) yield redundant descriptors. Consequently, few-shot generalization succeeds when the $N$ normal reference images adequately cover the manifold of normal poses and appearances. Where normal variation is high (\textit{screw}), $N=10$ leaves large gaps in coreset coverage and degrades toward near-random image ranking ($0.5632$ AUROC).
+Finally, cross-paradigm few-shot curves and coreset geometry are consistent with \textbf{H3}. At $N=10$, $7{,}840$ raw patches (compressed to $784$ coreset entries) are spatially correlated within images rather than independent draws. Stationary objects repeat local patch neighborhoods densely across views (low $5$-NN radius), whereas $360^\circ$-rotated \textit{screw} requires broad pose coverage; without rotational alignment or multi-angle references, PatchCore degrades sharply at $N=10$.
 
-\subsection{Limitations}
-Several methodological limitations must be noted when interpreting these results:
+\subsection{Limitations and Future Work}
+Several methodological limitations frame these findings:
 \begin{enumerate}
-    \item \textbf{Single-Seed Few-Shot Subsampling:} Sensitivity experiments across $N \in \{10, 25, 50, 100\}$ were executed with a single deterministic seed (\texttt{seed=42}) per category, leaving run-to-run subset selection variance at $N=10$ unquantified.
-    \item \textbf{Center-Crop Border Truncation:} Adhering to the standard $256\rightarrow 224$ center-crop protocol truncated border pixels on $10.67\%$ of defect masks, potentially depressing recall on peripheral defects.
-    \item \textbf{Small-Validation Quantile Variance:} With $n_{\text{val}} \in [42, 64]$, empirical tail quantiles (\texttt{P95}) are inherently noisy, as confirmed by our bootstrap intervals.
-    \item \textbf{Full-Coreset Diversity Proxy:} Memory-bank geometric dispersion and $5$-NN radius were measured on the saved full-training coreset artifacts rather than per-$N$ subsampled memory banks, providing an indirect structural proxy for category manifold complexity.
-    \item \textbf{Lack of Rotation Equivariance:} \texttt{patchcore} relies on canonical CNN patch features without rotation alignment or multi-angle augmentation, making few-shot generalization vulnerable on arbitrarily oriented objects such as \textit{screw}.
+    \item \textbf{Single-Seed Subsampling and CAE Step Confounder:} Sensitivity runs across $N \in \{10, 25, 50, 100\}$ used one seed (\texttt{seed=42}), and CAE kept $40$ fixed epochs ($40$ steps at $N=10$ vs.\ $440$--$640$ at full data), confounding data scarcity with fewer updates.
+    \item \textbf{Observational Diversity Proxy and $784$-Patch Cap:} Diversity was not directly intervened upon, coreset geometry came from full banks, and the $0.10$ ratio retained $784$ patches at $N=10$.
+    \item \textbf{Fixed Validation Pool, Crop, and PatchCore Ablations:} Few-shot runs measured AUROC/PRO using the $42$--$64$-image validation split; the crop audit measured geometric mask loss without crop vs.\ no-crop metrics; and differences vs.~\cite{roth2022towards} ($80/20$ split, $D=384$ bank, raw \texttt{layer2+3} concat) were not ablated individually.
+    \item \textbf{Baseline Capacity and Rotation Non-Equivariance:} CAE uses a wide $[128, 14, 14]$ latent without SSIM loss, OC-SVM lacks spatial localization, and PatchCore lacks rotation equivariance.
 \end{enumerate}
 
-\subsection{Future Works}
-Building directly on these findings, future work should pursue four concrete improvements: (1) replacing center-cropping with aspect-preserving padding or full-resolution sliding-window patch extraction so peripheral defects on \textit{transistor} and \textit{screw} are never truncated; (2) evaluating multi-seed few-shot sampling alongside diversity-maximizing normal reference selection (e.g., selecting the $N$ most visually diverse normal images via clustering or $k$-center selection at the image level) and controlled rotation augmentation for unaligned parts; (3) replacing raw empirical \texttt{P95} quantiles with extreme-value theory (EVT) tail modeling or conformal calibration to stabilize operating thresholds on small normal validation pools; and (4) extending the comparison to modern normal-only distillation~\cite{deng2022anomaly} and vision-language baselines~\cite{jeong2023winclip} across larger multi-object benchmarks such as VisA~\cite{zou2022spot}.
+Future work should run $\ge 5$ seeds with matched gradient steps for CAE, directly evaluate image-level $k$-center selection and rotation augmentation on \textit{screw}, run crop-versus-padding and $1{,}024$-d PatchCore ablations, apply EVT or conformal calibration to close the validation-to-test FPR gap, and extend evaluation to all $15$ MVTec AD categories and VisA~\cite{zou2022spot} alongside modern baselines~\cite{deng2022anomaly,jeong2023winclip}.
 
+\FloatBarrier
+\section{Conclusion}
+Under a zero-test-leakage protocol across five MVTec AD categories, PatchCore provides the best accuracy-localization balance ($0.9702$ Image AUROC, $0.9291$ Pixel PRO, $56.99$\,ms/img), outperforming OC-SVM ($0.8046$ AUROC) and CAE ($0.6823$ AUROC) on full data and retaining the lead at $N=10$ ($0.8793$ vs.\ $0.8115$ and $0.6126$). Beyond leaderboard rankings, our audits yield three practical insights: (1) standard $256 \rightarrow 224$ center-cropping preserves pixel alignment ($0/403$ erased) but clips peripheral defect area on $10.67\%$ of masks; (2) empirical P95 validation quantiles exhibit $\sim 20$\,pp Recall volatility and $1.5$--$2.5\times$ test FPR inflation, meaning threshold selection should account for both defect prevalence $\pi$ and asymmetric miss penalties; and (3) few-shot PatchCore degradation on rotated parts is consistent with normal pose coverage governing generalization more strongly than raw intra-image patch count.
+
+\FloatBarrier
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 

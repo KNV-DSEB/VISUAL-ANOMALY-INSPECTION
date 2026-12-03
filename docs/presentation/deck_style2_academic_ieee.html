@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Anomaly Inspection (MVTec AD) — Academic CVPR/IEEE Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0f294a;
+      --teal: #0284c7;
+      --crimson: #b91c1c;
+      --emerald: #047857;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --surface: #f8fafc;
+      --rule: #cbd5e1;
+      --hair: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    /* ===== Interactive Presenter Shell ===== */
+    .toolbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 50px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      z-index: 200;
+      gap: 10px;
+      transition: transform 0.2s ease;
+    }
+
+    body.hide-toolbar .toolbar { transform: translateY(-100%); }
+    body.hide-toolbar .stage { top: 0; }
+
+    .tb-left { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-x: auto; }
+    .tb-brand {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      background: rgba(2, 132, 199, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 9px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .part-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(30, 41, 59, 0.72);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .part-btn:hover { background: #334155; color: #fff; }
+    .part-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    .tb-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f1f5f9;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .ctrl-btn:hover { background: #334155; }
+    .ctrl-btn.active { background: #0284c7; border-color: #38bdf8; }
+    .ctrl-btn.pdf { background: #0f294a; border-color: #38bdf8; color: #bae6fd; }
+
+    .counter {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: #94a3b8;
+      min-width: 52px;
+      text-align: center;
+    }
+
+    .stage {
+      position: fixed;
+      top: 50px; left: 0; right: 0; bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .deck {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-slot { display: none; align-items: center; justify-content: center; }
+    .slide-slot.active { display: flex; }
+
+    .grid-label { display: none; }
+    .grid-scaler { display: flex; align-items: center; justify-content: center; }
+
+    .slide-frame {
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    /* Overview Grid Mode */
+    .deck.grid-mode {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      padding: 8px;
+      overflow-y: auto;
+      align-content: start;
+      max-width: 1520px;
+    }
+    .deck.grid-mode .slide-slot {
+      display: flex;
+      flex-direction: column;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 8px;
+      padding: 8px;
+      cursor: pointer;
+      height: 256px;
+      overflow: hidden;
+    }
+    .deck.grid-mode .slide-slot:hover { border-color: #38bdf8; background: rgba(30, 41, 59, 0.9); }
+    .deck.grid-mode .slide-slot.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45); }
+    .deck.grid-mode .grid-label {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+    .deck.grid-mode .grid-scaler { width: 100%; flex: 1; overflow: hidden; }
+
+    /* ===== Academic IEEE Slide Layout System ===== */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: #ffffff;
+      padding: 28px 46px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .top-rule {
+      border-top: 3.5px solid var(--navy);
+      padding-top: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .kicker {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 3px;
+    }
+
+    h1.stitle {
+      font-size: 27px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.015em;
+      line-height: 1.18;
+    }
+
+    .slide-pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--navy);
+      background: #f1f5f9;
+      border: 1px solid var(--rule);
+      padding: 4px 10px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px 0 8px;
+      min-height: 0;
+    }
+
+    .foot {
+      border-top: 1px solid var(--hair);
+      padding-top: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--subtle);
+      flex-shrink: 0;
+    }
+
+    .foot .mono { font-family: "JetBrains Mono", monospace; font-weight: 600; color: var(--navy); }
+
+    /* Shared Components */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
+    .grid-13 { display: grid; grid-template-columns: 1.32fr 1fr; gap: 24px; align-items: center; }
+    .grid-11 { display: grid; grid-template-columns: 1fr 1.08fr; gap: 24px; align-items: stretch; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--hair);
+      border-radius: 5px;
+      padding: 14px 16px;
+    }
+
+    .panel-accent {
+      background: var(--surface);
+      border: 1px solid var(--hair);
+      border-left: 3.5px solid var(--teal);
+      border-radius: 4px;
+      padding: 12px 15px;
+    }
+
+    .panel-navy {
+      background: #f0f7ff;
+      border: 1px solid #bae6fd;
+      border-left: 3.5px solid var(--navy);
+      border-radius: 4px;
+      padding: 12px 15px;
+    }
+
+    .sec-h {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sec-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      color: var(--teal);
+      font-weight: 600;
+    }
+
+    ul.clean { list-style: disc; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.42; color: #1e293b; }
+    ul.clean strong { color: var(--navy); }
+    code { font-family: "JetBrains Mono", monospace; font-size: 0.9em; background: #eef2f7; padding: 1px 4px; border-radius: 3px; color: var(--navy); }
+
+    /* Booktabs Tables */
+    table.bt {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 2px solid var(--navy);
+      border-bottom: 2px solid var(--navy);
+      font-size: 12px;
+    }
+    table.bt th {
+      text-align: right;
+      padding: 6px 7px;
+      font-weight: 700;
+      color: var(--navy);
+      border-bottom: 1px solid #64748b;
+      font-size: 11px;
+      background: #ffffff;
+    }
+    table.bt td {
+      text-align: right;
+      padding: 6px 7px;
+      border-bottom: 1px solid var(--hair);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      color: #1e293b;
+    }
+    table.bt th:first-child, table.bt td:first-child { text-align: left; }
+    table.bt td:first-child { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; color: var(--navy); }
+    table.bt tr.hi { background: #f0f9ff; }
+    table.bt tr.hi td { font-weight: 700; }
+    table.bt tr.subhead td { background: #f8fafc; font-family: "IBM Plex Sans", sans-serif; font-style: italic; font-weight: 700; color: var(--teal); font-size: 11.5px; text-align: left; }
+    .best { color: var(--teal); font-weight: 700; }
+    .warn { color: var(--crimson); font-weight: 700; }
+    .ok { color: var(--emerald); font-weight: 700; }
+
+    .fig-box {
+      border: 1px solid var(--hair);
+      border-radius: 5px;
+      padding: 8px 10px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .fig-box img { width: 100%; height: auto; display: block; object-fit: contain; }
+    .fig-cap { font-size: 11.5px; color: var(--muted); line-height: 1.38; margin-top: 6px; width: 100%; }
+    .fig-cap strong { color: var(--navy); }
+
+    /* Title Slide Specifics */
+    .title-hero {
+      border-top: 6px solid var(--navy);
+      padding-top: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+    .title-conf {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 12px;
+    }
+    .title-main {
+      font-size: 40px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      max-width: 1040px;
+    }
+    .title-sub {
+      font-size: 19px;
+      color: var(--muted);
+      margin-top: 12px;
+      font-weight: 400;
+    }
+    .author-block {
+      margin-top: 20px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--hair);
+      border-left: 4px solid var(--navy);
+      border-radius: 4px;
+      font-size: 13.5px;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .rm-card {
+      border: 1px solid var(--rule);
+      border-top: 3px solid var(--teal);
+      border-radius: 4px;
+      padding: 10px 11px;
+      background: #ffffff;
+    }
+    .rm-card .rm-p { font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; color: var(--teal); }
+    .rm-card .rm-t { font-size: 12.5px; font-weight: 700; color: var(--navy); margin-top: 3px; line-height: 1.25; }
+    .rm-card .rm-s { font-size: 11px; color: var(--subtle); margin-top: 3px; }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-top: 3px solid var(--navy);
+      border-radius: 4px;
+      padding: 11px 14px;
+    }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--subtle); }
+    .kpi-val { font-family: "JetBrains Mono", monospace; font-size: 26px; font-weight: 700; color: var(--navy); margin: 2px 0; }
+    .kpi-val.teal { color: var(--teal); }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    .flow-box {
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      padding: 13px 14px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .flow-head {
+      border-bottom: 2px solid var(--navy);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .flow-head h3 { font-size: 15px; color: var(--navy); }
+    .step-chip {
+      background: #f1f5f9;
+      border: 1px solid var(--hair);
+      border-radius: 4px;
+      padding: 6px 9px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #1e293b;
+      margin-bottom: 6px;
+    }
+    .step-chip strong { color: var(--navy); }
+    .weak-note {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 4px;
+      padding: 7px 9px;
+      font-size: 11.8px;
+      line-height: 1.35;
+      color: #991b1b;
+    }
+
+    /* ===== Print / Export PDF ===== */
+    @media print {
+      @page { size: 1280px 720px; margin: 0; }
+      html, body {
+        width: 1280px;
+        height: auto;
+        background: #ffffff !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .toolbar, .grid-label { display: none !important; }
+      .stage { position: static !important; padding: 0 !important; overflow: visible !important; display: block !important; }
+      .deck, .deck.grid-mode { display: block !important; width: 1280px !important; height: auto !important; padding: 0 !important; }
+      .slide-slot, .deck.grid-mode .slide-slot {
+        display: block !important;
+        width: 1280px !important;
+        height: 720px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        background: #fff !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .grid-scaler { display: block !important; width: 1280px !important; height: 720px !important; }
+      .slide-frame {
+        transform: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="tb-left">
+      <span class="tb-brand">Style 2 · Academic IEEE</span>
+      <button class="part-btn active" data-slide="0" data-range="0-2">Part 1 · Protocol (1–3)</button>
+      <button class="part-btn" data-slide="3" data-range="3-5">Part 2 · Benchmark (4–6)</button>
+      <button class="part-btn" data-slide="6" data-range="6-7">Part 3 · Audits (7–8)</button>
+      <button class="part-btn" data-slide="8" data-range="8-9">Part 4 · Few-Shot &amp; Repro (9–10)</button>
+      <button class="part-btn" data-slide="10" data-range="10-11">Part 5 · Demo &amp; Limits (11–12)</button>
+      <button class="part-btn" data-slide="12" data-range="12-14">Backup (13–15)</button>
+    </div>
+    <div class="tb-right">
+      <button class="ctrl-btn" id="btnPrev" title="Previous (←)">← Prev</button>
+      <span class="counter" id="counter">1 / 15</span>
+      <button class="ctrl-btn" id="btnNext" title="Next (→)">Next →</button>
+      <button class="ctrl-btn" id="btnGrid" title="Overview Grid (G)">Grid (G)</button>
+      <button class="ctrl-btn" id="btnFs" title="Fullscreen (F)">Fullscreen</button>
+      <button class="ctrl-btn pdf" id="btnPdf" title="Print / Save 16:9 PDF">Save PDF</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="deck" id="deck">
+
+      <!-- SLIDE 1: TITLE -->
+      <section class="slide-slot active" data-index="0">
+        <div class="grid-label"><span>Slide 1 · Title &amp; Overview</span><span>Part 1</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="title-hero">
+            <div>
+              <div class="title-conf">Computer Vision Final Project (Topic 2) · 15-Minute Presentation</div>
+              <h1 class="title-main">Controlled Benchmarking, Protocol Audits, and Few-Shot Degradation on MVTec AD</h1>
+              <p class="title-sub">Automated Visual Quality Inspection with Few Defect Samples (Topic 2)</p>
+              <div class="author-block">
+                <strong>Team Members:</strong> Nguyễn Vinh Khánh (11230549) · Đỗ Hữu Kiên (11230552) · Nguyễn Tống Nguyễn Vũ (11230604) · Đặng Nhật Huy (11230544) · Nguyễn Việt Hoàng (11230539) · Nguyễn Tuấn Phong (11230580)<br />
+                <strong>Advisor:</strong> Nguyễn Mạnh Toàn &nbsp;|&nbsp; <strong>Benchmark:</strong> MVTec AD (5 Categories · 584 Test Images · Zero Test Leakage) &nbsp;|&nbsp; <strong>Code:</strong> <code>github.com/KNV-DSEB/VISUAL-ANOMALY-INSPECTION</code>
+              </div>
+            </div>
+
+            <div>
+              <div class="kpi-strip">
+                <div class="kpi-card">
+                  <div class="kpi-label">Best Image-Level Detection</div>
+                  <div class="kpi-val teal">0.9702 AUROC</div>
+                  <div class="kpi-sub">PatchCore (+0.1656 over OC-SVM, +0.2879 over CAE)</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Best Pixel Localization</div>
+                  <div class="kpi-val">0.9291 PRO</div>
+                  <div class="kpi-sub">Pixel AUROC 0.9820 (+0.3158 PRO over CAE)</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Protocol &amp; Audits</div>
+                  <div class="kpi-val">3 Audits</div>
+                  <div class="kpi-sub">Center-Crop (403 masks) · Bootstrap (B=1,000) · Few-Shot Diversity</div>
+                </div>
+              </div>
+
+              <div class="roadmap">
+                <div class="rm-card"><div class="rm-p">PART 1 · ~3 MIN</div><div class="rm-t">Problem, Data &amp; Zero-Leakage</div><div class="rm-s">Slides 1–3 · RQ1–RQ3</div></div>
+                <div class="rm-card"><div class="rm-p">PART 2 · ~3 MIN</div><div class="rm-t">3 Paradigms &amp; Core Benchmark</div><div class="rm-s">Slides 4–6 · Main &amp; PRO</div></div>
+                <div class="rm-card"><div class="rm-p">PART 3 · ~3 MIN</div><div class="rm-t">Crop &amp; Threshold Audits</div><div class="rm-s">Slides 7–8 · P90 vs P95</div></div>
+                <div class="rm-card"><div class="rm-p">PART 4 · ~3 MIN</div><div class="rm-t">Few-Shot Diversity &amp; Repro</div><div class="rm-s">Slides 9–10 · Coreset &amp; CI</div></div>
+                <div class="rm-card"><div class="rm-p">PART 5 · ~3 MIN</div><div class="rm-t">Live Gradio Demo &amp; Limits</div><div class="rm-s">Slides 11–12 · Q&amp;A</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="foot"><span>Visual Anomaly Inspection · MVTec AD</span><span class="mono">01 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 2: PROBLEM & RESEARCH QUESTIONS -->
+      <section class="slide-slot" data-index="1">
+        <div class="grid-label"><span>Slide 2 · Problem &amp; RQs</span><span>Part 1</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 1 · Problem Formulation</div>
+              <h1 class="stitle">Why Unsupervised Inspection &amp; Three Research Questions</h1>
+            </div>
+            <span class="slide-pill">RQ1 – RQ3 &amp; H1 – H3</span>
+          </div>
+
+          <div class="body" style="gap:14px;">
+            <div class="grid-3">
+              <div class="panel-navy">
+                <div class="sec-h">1. Severe Label Scarcity</div>
+                <p style="font-size:12.8px;line-height:1.42;color:#1e293b;">Production lines yield thousands of defect-free (<code>good</code>) parts daily, whereas defective samples and pixel-accurate masks are rare and costly to collect.</p>
+              </div>
+              <div class="panel-navy">
+                <div class="sec-h">2. Open-Set Defect Taxonomy</div>
+                <p style="font-size:12.8px;line-height:1.42;color:#1e293b;">Anomalies span microscopic thread scratches, weave irregularities, and bent leads—closed-set supervised detectors break on unseen defect types.</p>
+              </div>
+              <div class="panel-navy">
+                <div class="sec-h">3. Localization &amp; Calibration</div>
+                <p style="font-size:12.8px;line-height:1.42;color:#1e293b;">Deployment demands pixel-level defect heatmaps plus an operating threshold calibrated strictly on normal validation data without test leakage.</p>
+              </div>
+            </div>
+
+            <div class="panel" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+              <div class="sec-h">Structured Research Questions &amp; Hypotheses (Beyond Leaderboard Means) <span class="sec-tag">IEEE Section III-A</span></div>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div class="panel-accent">
+                  <div style="font-size:13.2px;font-weight:700;color:var(--navy);">RQ1 — Cross-Paradigm Trade-offs (Accuracy vs. Latency &amp; Storage)</div>
+                  <p style="font-size:12.5px;color:#334155;margin-top:3px;line-height:1.4;">How do reconstruction (CAE), global boundary (OC-SVM), and local patch memory (PatchCore) compare across rigid, textured, rotated, and structural parts? <strong>H1:</strong> PatchCore leads by avoiding texture blurring and global spatial pooling loss.</p>
+                </div>
+                <div class="panel-accent">
+                  <div style="font-size:13.2px;font-weight:700;color:var(--navy);">RQ2 — Preprocessing Geometry &amp; Validation-Quantile Stability</div>
+                  <p style="font-size:12.5px;color:#334155;margin-top:3px;line-height:1.4;">Does standard <code>256→224</code> center-cropping truncate defect masks, and how stable and cost-effective is validation P95 vs. P80–P90 when <em>n</em><sub>val</sub> ∈ [42, 64]? <strong>H2:</strong> Cropping preserves labels but clips border defects; P95 exhibits high bootstrap variance on heavy-tailed parts.</p>
+                </div>
+                <div class="panel-accent">
+                  <div style="font-size:13.2px;font-weight:700;color:var(--navy);">RQ3 — Cross-Paradigm Few-Shot Degradation &amp; Reference Diversity</div>
+                  <p style="font-size:12.5px;color:#334155;margin-top:3px;line-height:1.4;">How does each paradigm degrade down to <em>N</em> = 10 normal images (7,840 raw patches/cat), and does patch multiplicity alone sustain PatchCore? <strong>H3:</strong> Spatially correlated intra-image patches cannot replace missing orientations on unaligned objects (<em>screw</em>).</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 1 · Problem Formulation &amp; Research Hypotheses</span><span class="mono">02 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 3: DATASET & ZERO-LEAKAGE PROTOCOL -->
+      <section class="slide-slot" data-index="2">
+        <div class="grid-label"><span>Slide 3 · Dataset &amp; Protocol</span><span>Part 1</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 1 · Controlled Experimental Protocol</div>
+              <h1 class="stitle">MVTec AD Benchmark &amp; Zero-Test-Leakage Controls</h1>
+            </div>
+            <span class="slide-pill">1,267 Normal · 584 Test</span>
+          </div>
+
+          <div class="body" style="gap:12px;">
+            <div class="fig-box" style="padding:8px 12px;">
+              <img src="../../results/eda_samples.png" alt="MVTec AD 5 Categories Samples" style="max-height:212px;" />
+              <div class="fig-cap"><strong>Figure 1.</strong> Representative normal and defective samples across the five selected MVTec AD categories spanning rigid objects, stochastic textures, rotated machined parts, and multi-component electronics.</div>
+            </div>
+
+            <div class="grid-11" style="flex:1;align-items:stretch;">
+              <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="sec-h">Dataset Partition Summary <span class="sec-tag">80% Train / 20% Val (seed=42)</span></div>
+                <table class="bt">
+                  <thead>
+                    <tr><th>Category</th><th>Group</th><th>Train Good</th><th>Val Good</th><th>Test Good</th><th>Test Defect</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>bottle</td><td style="text-align:right;font-family:inherit;">Rigid Object</td><td>167</td><td>42</td><td>20</td><td>63</td></tr>
+                    <tr><td>carpet</td><td style="text-align:right;font-family:inherit;">Woven Texture</td><td>224</td><td>56</td><td>28</td><td>89</td></tr>
+                    <tr><td>leather</td><td style="text-align:right;font-family:inherit;">Smooth Texture</td><td>196</td><td>49</td><td>32</td><td>92</td></tr>
+                    <tr><td>screw</td><td style="text-align:right;font-family:inherit;">Rotated Object</td><td>256</td><td>64</td><td>41</td><td>119</td></tr>
+                    <tr><td>transistor</td><td style="text-align:right;font-family:inherit;">Electronics</td><td>170</td><td>43</td><td>60</td><td>40</td></tr>
+                    <tr class="hi"><td>Total (5 Cats)</td><td style="text-align:right;font-family:inherit;">Shared Split</td><td>1,013</td><td>254</td><td>181</td><td>403</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="panel-accent" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="sec-h">Strict Experimental Controls <span class="sec-tag">configs/protocol.yaml</span></div>
+                <ul class="clean">
+                  <li><strong>Identical Preprocessing:</strong> Bilinear <code>Resize(256)</code> + <code>CenterCrop(224)</code> + ImageNet mean/std; ground-truth masks resized with <code>NEAREST</code> interpolation.</li>
+                  <li><strong>Zero Test Leakage:</strong> Official test split (584 images) is strictly held out for final reporting; checkpoints and thresholds never touch test labels.</li>
+                  <li><strong>Normal-Only Calibration:</strong> <code>val</code> contains only normal images (automated schema check enforces <code>label == 0</code>); binary threshold fixed at category <code>P95</code>.</li>
+                  <li><strong>OC-SVM Fair Parameterization:</strong> Without defective validation images, <code>γ = 'scale'</code> (train variance) and <code>ν = 0.05</code> align directly with the 5% <code>P95</code> tail.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 1 · Dataset &amp; Zero-Leakage Controls</span><span class="mono">03 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 4: THREE PARADIGMS & METRICS -->
+      <section class="slide-slot" data-index="3">
+        <div class="grid-label"><span>Slide 4 · Architectures &amp; Metrics</span><span>Part 2</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 2 · Methodological Paradigms</div>
+              <h1 class="stitle">Three Unsupervised Anomaly Detection Paradigms &amp; Evaluation Metrics</h1>
+            </div>
+            <span class="slide-pill">BaseAnomalyMethod Interface</span>
+          </div>
+
+          <div class="body" style="gap:12px;">
+            <div class="grid-3" style="flex:1;">
+              <div class="flow-box">
+                <div>
+                  <div class="flow-head"><h3>1. Conv. Autoencoder</h3><span class="sec-tag">CAE</span></div>
+                  <div class="step-chip"><strong>Encoder–Decoder:</strong> 4-stage symmetric CNN mapping <code>[3,224,224]</code> → <code>[128,14,14]</code> latent (6:1 compression, <code>base_ch=32</code>).</div>
+                  <div class="step-chip"><strong>Artifact-Free Decoder:</strong> Bilinear upsampling + <code>3×3</code> conv (avoids checkerboard artifacts).</div>
+                  <div class="step-chip"><strong>Training &amp; Score:</strong> 40 epochs (AdamW <code>1e-3</code> + CosineLR), <code>MSE + 0.5·L1</code>, lowest val-loss ckpt; Gaussian <code>σ=2.0</code>; <code>top-2%</code> pixel mean.</div>
+                </div>
+                <div class="weak-note"><strong>Failure Mode:</strong> Capacity dilemma—blurs high-frequency normal textures (<em>carpet</em>) or reconstructs subtle defects too well.</div>
+              </div>
+
+              <div class="flow-box">
+                <div>
+                  <div class="flow-head"><h3>2. Multi-Scale OC-SVM</h3><span class="sec-tag">OC-SVM</span></div>
+                  <div class="step-chip"><strong>Frozen Backbone:</strong> <code>WideResNet50-2</code> extracting <code>layer2 + layer3 + layer4</code>.</div>
+                  <div class="step-chip"><strong>Global Descriptor:</strong> Concatenated <code>GAP + GMP</code> per layer → L2-normalized <code>7,168</code>-dim vector.</div>
+                  <div class="step-chip"><strong>Boundary Fit:</strong> <code>StandardScaler</code> → <code>PCA (95% var, 137–206d)</code> → RBF <code>OneClassSVM(ν=0.05, γ='scale')</code>; score <code>-f(x)</code>.</div>
+                </div>
+                <div class="weak-note"><strong>Failure Mode:</strong> Global pooling discards spatial coordinates—provides no pixel maps and misses tiny rotated defects (<em>screw</em>).</div>
+              </div>
+
+              <div class="flow-box" style="border-color:var(--teal);border-width:1.5px;">
+                <div>
+                  <div class="flow-head"><h3>3. PatchCore Memory</h3><span class="sec-tag">PatchCore / PatchCore-R</span></div>
+                  <div class="step-chip"><strong>Local Patch Grid:</strong> <code>WideResNet50-2</code> (<code>layer2+3</code>) → <code>3×3</code> avg pool → <code>28×28</code> grid → col-norm random proj (<code>D=384</code> | <code>512</code>).</div>
+                  <div class="step-chip"><strong>k-Center Coreset:</strong> <code>130k–200k</code> raw patches → cap <code>10k</code> (4.98–7.64%) | <code>15k</code> (7.47–11.46%); <code>784</code> patches (10%) @ <em>N</em>=10.</div>
+                  <div class="step-chip"><strong>Scoring (PatchCore-R varies 4 params):</strong> Eq. 6 <em>k</em>-NN (<code>k=9</code> | <code>5</code>) → bilinear upsample + Gaussian (<code>σ=4.0</code> | <code>3.5</code>).</div>
+                </div>
+                <div class="step-chip" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534;margin-bottom:0;"><strong>Strength:</strong> Preserves local mid-level geometry &amp; spatial coordinates without fine-tuning collapse.</div>
+              </div>
+            </div>
+
+            <div class="panel-navy" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:10px 15px;">
+              <div style="font-size:12.2px;line-height:1.38;"><strong>Image AUROC &amp; Val P95 Metrics:</strong> Threshold-free ranking plus Precision, Recall, F1, and FPR at category-specific <code>P95(val)</code>.</div>
+              <div style="font-size:12.2px;line-height:1.38;"><strong>Pixel AUROC vs. Pixel PRO:</strong> Pixel AUROC can be inflated by large normal backgrounds; <strong>PRO</strong> weights every connected defect component equally.</div>
+              <div style="font-size:12.2px;line-height:1.38;"><strong>PRO Integration Bound:</strong> Integrated average overlap across <code>FPR ∈ [0, 0.3]</code> normalized by <code>0.3</code> (standard MVTec AD localization metric).</div>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 2 · Methodological Paradigms &amp; Evaluation Metrics</span><span class="mono">04 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 5: MAIN BENCHMARK -->
+      <section class="slide-slot" data-index="4">
+        <div class="grid-label"><span>Slide 5 · Core Benchmark (RQ1)</span><span>Part 2</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 2 · Quantitative Results (RQ1)</div>
+              <h1 class="stitle">Overall Cross-Paradigm Benchmark &amp; Deployment Footprint</h1>
+            </div>
+            <span class="slide-pill">Mean Across 5 Categories · Val P95 · Colab T4 GPU</span>
+          </div>
+
+          <div class="body" style="gap:16px;">
+            <div class="kpi-strip">
+              <div class="kpi-card">
+                <div class="kpi-label">Image Detection Leader</div>
+                <div class="kpi-val teal">0.9702 AUROC</div>
+                <div class="kpi-sub">PatchCore F1: <strong>0.8692</strong> · Recall: <strong>82.96%</strong></div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Pixel Localization Leader</div>
+                <div class="kpi-val">0.9291 PRO</div>
+                <div class="kpi-sub">PatchCore-R: <strong>0.9298 PRO</strong> · Pixel AUROC: <strong>0.9820</strong></div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Latency &amp; Memory Trade-off</div>
+                <div class="kpi-val">56.99 ms/img</div>
+                <div class="kpi-sub">15.66 MB/cat (vs CAE 47.41 ms / 3.40 MB)</div>
+              </div>
+            </div>
+
+            <div class="panel" style="padding:14px 16px;">
+              <div class="sec-h">Table 1. Mean Benchmark Performance &amp; Resource Footprint (5 MVTec AD Categories) <span class="sec-tag">main_comparison_table.csv</span></div>
+              <table class="bt" style="font-size:13px;">
+                <thead>
+                  <tr>
+                    <th>Method / Variant</th>
+                    <th>Img AUROC ↑</th>
+                    <th>F1 (P95) ↑</th>
+                    <th>Precision ↑</th>
+                    <th>Recall ↑</th>
+                    <th>FPR ↓</th>
+                    <th>Pix AUROC ↑</th>
+                    <th>Pix PRO ↑</th>
+                    <th>ms/img ↓</th>
+                    <th>MB/cat ↓</th>
+                    <th>Fit (s) ↓</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>CAE</td>
+                    <td>0.6823</td><td>0.5212</td><td>0.8097</td><td>0.4734</td><td>0.3295</td><td>0.7916</td><td>0.6133</td>
+                    <td class="best">47.41</td><td class="best">3.40</td><td>2410.60</td>
+                  </tr>
+                  <tr>
+                    <td>OC-SVM</td>
+                    <td>0.8046</td><td>0.7149</td><td>0.8022</td><td>0.7007</td><td>0.1972</td><td>—</td><td>—</td>
+                    <td>52.74</td><td>9.48</td><td class="best">51.30</td>
+                  </tr>
+                  <tr class="hi">
+                    <td>PatchCore</td>
+                    <td class="best">0.9702</td><td class="best">0.8692</td><td>0.9441</td><td class="best">0.8296</td><td>0.1057</td><td class="best">0.9820</td><td>0.9291</td>
+                    <td>56.99</td><td>15.66</td><td>310.53</td>
+                  </tr>
+                  <tr>
+                    <td>PatchCore-R</td>
+                    <td>0.9674</td><td>0.8519</td><td class="best">0.9462</td><td>0.7974</td><td class="best">0.0896</td><td>0.9819</td><td class="best">0.9298</td>
+                    <td>59.89</td><td>29.92</td><td>566.11</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="grid-3">
+              <div class="panel-accent">
+                <div class="sec-h">PatchCore Lead (H1)</div>
+                <p style="font-size:12.3px;line-height:1.4;color:#334155;">Surpasses CAE by <strong>+0.2879</strong> Image AUROC and <strong>+0.3158</strong> Pixel PRO while cutting FPR from 32.95% to 10.57%. (Vs. [4] ~99%: 80/20 split, D=384 bank, raw layer2+3 concat.)</p>
+              </div>
+              <div class="panel-accent">
+                <div class="sec-h">Classical Baseline Speed</div>
+                <p style="font-size:12.3px;line-height:1.4;color:#334155;">OC-SVM fits all 5 categories in just <strong>51.30 s</strong> (vs 2,410.60 s for CAE), but lacks localization and ranks 0.1656 AUROC below PatchCore.</p>
+              </div>
+              <div class="panel-accent">
+                <div class="sec-h">Capacity Trade-off (PatchCore-R)</div>
+                <p style="font-size:12.3px;line-height:1.4;color:#334155;">PatchCore-R trims mean FPR to <strong>8.96%</strong> and edges PRO to <strong>0.9298</strong>, at ~2× checkpoint size (29.92 MB/cat) and lower P95 Recall.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 2 · Quantitative Benchmark &amp; Deployment Frontier</span><span class="mono">05 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 6: PER-CATEGORY & LOCALIZATION -->
+      <section class="slide-slot" data-index="5">
+        <div class="grid-label"><span>Slide 6 · Per-Category &amp; PRO</span><span>Part 2</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 2 · Per-Category Breakdown &amp; Localization</div>
+              <h1 class="stitle">Mechanistic Failure Modes Behind Aggregate Means</h1>
+            </div>
+            <span class="slide-pill">Pixel AUROC &amp; PRO · Gallery</span>
+          </div>
+
+          <div class="body">
+            <div class="grid-11" style="flex:1;align-items:center;">
+              <div class="fig-box" style="height:100%;justify-content:space-between;">
+                <img src="../../results/figures/gallery_screw.png" alt="Qualitative defect localization on screw" style="max-height:465px;width:auto;max-width:100%;" />
+                <div class="fig-cap">
+                  <strong>Figure 2.</strong> Qualitative localization on <em>screw</em> (<code>Input | Ground Truth | Autoencoder | PatchCore</code>). Autoencoder suffers elevated residuals along normal threads, whereas PatchCore pinpoints fine tip and thread defects.
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:12px;height:100%;justify-content:space-between;">
+                <div>
+                  <div class="sec-h">Table 2. Per-Category Image AUROC &amp; Pixel AUROC / PRO <span class="sec-tag">IEEE Table II</span></div>
+                  <table class="bt">
+                    <thead>
+                      <tr><th>Category</th><th>CAE</th><th>OC-SVM</th><th>PatchCore</th><th>PatchCore-R</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr class="subhead"><td colspan="5">Image-Level AUROC</td></tr>
+                      <tr><td>bottle</td><td>0.8897</td><td>0.9623</td><td class="best">1.0000</td><td class="best">1.0000</td></tr>
+                      <tr><td>carpet</td><td class="warn">0.4438</td><td>0.9516</td><td>0.9575</td><td class="best">0.9595</td></tr>
+                      <tr><td>leather</td><td>0.7687</td><td class="best">1.0000</td><td>0.9976</td><td>0.9973</td></tr>
+                      <tr><td>screw</td><td>0.7649</td><td class="warn">0.4036</td><td class="best">0.9324</td><td>0.9258</td></tr>
+                      <tr><td>transistor</td><td>0.5446</td><td>0.7054</td><td class="best">0.9638</td><td>0.9546</td></tr>
+                      <tr class="subhead"><td colspan="5">Pixel-Level AUROC / Pixel PRO</td></tr>
+                      <tr><td>bottle</td><td>0.793 / 0.559</td><td>—</td><td class="best">0.982 / 0.920</td><td>0.981 / 0.916</td></tr>
+                      <tr><td>carpet</td><td class="warn">0.586 / 0.320</td><td>—</td><td class="best">0.983 / 0.909</td><td>0.983 / 0.909</td></tr>
+                      <tr><td>leather</td><td>0.963 / 0.900</td><td>—</td><td class="best">0.990 / 0.965</td><td>0.989 / 0.964</td></tr>
+                      <tr><td>screw</td><td>0.948 / 0.808</td><td>—</td><td>0.983 / 0.916</td><td class="best">0.984 / 0.923</td></tr>
+                      <tr><td>transistor</td><td>0.668 / 0.480</td><td>—</td><td>0.971 / 0.937</td><td class="best">0.972 / 0.937</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="panel-accent" style="padding:10px 14px;">
+                  <ul class="clean" style="gap:4px;font-size:12.2px;">
+                    <li><strong>Stochastic Texture Collapse (CAE):</strong> High-frequency normal weave on <em>carpet</em> yields larger MSE/L1 residuals than smooth color/hole defects (<strong>0.4438</strong> AUROC, <strong>0.320</strong> PRO).</li>
+                    <li><strong>Rotation Blindness (OC-SVM):</strong> Strong on aligned surfaces (<em>leather</em> 1.000), but global pooling collapses on 360°-rotated <em>screw</em> (<strong>0.4036</strong>).</li>
+                    <li><strong>PatchCore-R Trade-off:</strong> Boosts <em>screw</em> F1 (<strong>0.6667 → 0.7128</strong>) &amp; PRO (0.916 → 0.923), but lowers <em>transistor</em> P95 recall (0.700 → 0.525).</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 2 · Per-Category Analysis &amp; Qualitative Localization</span><span class="mono">06 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 7: AUDIT 1 CROP AUDIT -->
+      <section class="slide-slot" data-index="6">
+        <div class="grid-label"><span>Slide 7 · Audit 1: Center-Crop</span><span>Part 3</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 3 · Methodological Audit 1 (RQ2)</div>
+              <h1 class="stitle">Preprocessing Audit: Defect Mask Truncation Under 256 → 224 Center-Crop</h1>
+            </div>
+            <span class="slide-pill">403 Ground-Truth Defect Masks</span>
+          </div>
+
+          <div class="body" style="gap:12px;">
+            <div class="fig-box" style="padding:8px 14px;">
+              <img src="../../results/figures/preprocessing_crop_audit.png" alt="Preprocessing Center-Crop Audit" style="max-height:224px;" />
+              <div class="fig-cap"><strong>Figure 3.</strong> Impact of standard <code>Resize(256) + CenterCrop(224)</code> across all 403 test defect masks: percentage of border-affected images (left) and mean mask area lost (right).</div>
+            </div>
+
+            <div class="grid-11" style="flex:1;">
+              <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="sec-h">Table 3. Per-Category Mask Truncation Audit <span class="sec-tag">preprocessing_crop_audit.csv</span></div>
+                <table class="bt">
+                  <thead>
+                    <tr><th>Category</th><th>Defects</th><th>Affected</th><th>% Affected</th><th>Erased</th><th>Mean Loss</th><th>Max Loss</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>bottle</td><td>63</td><td>4</td><td>6.35%</td><td class="ok">0</td><td>0.59%</td><td>14.32%</td></tr>
+                    <tr><td>carpet</td><td>89</td><td>11</td><td>12.36%</td><td class="ok">0</td><td>2.60%</td><td class="warn">65.22%</td></tr>
+                    <tr><td>leather</td><td>92</td><td>8</td><td>8.70%</td><td class="ok">0</td><td>0.89%</td><td>30.94%</td></tr>
+                    <tr><td>screw</td><td>119</td><td>11</td><td>9.24%</td><td class="ok">0</td><td>2.07%</td><td>53.70%</td></tr>
+                    <tr><td>transistor</td><td>40</td><td>9</td><td class="warn">22.50%</td><td class="ok">0</td><td>2.04%</td><td>38.12%</td></tr>
+                    <tr class="hi"><td>Overall</td><td>403</td><td>43</td><td>10.67%</td><td class="ok">0</td><td>1.69%</td><td>65.22%</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="panel-accent" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="sec-h">Key Audit Findings (H2 Verification)</div>
+                <ul class="clean">
+                  <li><strong>Image-Level Labels Preserved:</strong> <strong>0 / 403</strong> defect masks are completely erased, ensuring zero false-negative label corruption across the benchmark.</li>
+                  <li><strong>Concentrated Peripheral Truncation:</strong> <strong>43 / 403 (10.67%)</strong> masks touch the cropped margin, losing an average of <strong>15.79%</strong> area among affected images.</li>
+                  <li><strong>Hardest-Hit Defect Types:</strong> <strong>60.0%</strong> of <em>transistor/misplaced</em> and <strong>30.0%</strong> of <em>bent_lead</em> (up to 38.12% lost); all 11 affected <em>screw</em> cases are <em>manipulated_front</em> (<strong>45.83%</strong>, up to 53.70% lost).</li>
+                  <li><strong>Why Image Recall Suffers:</strong> Even though pixel masks align to the cropped frame, image-level defect labels (<code>y=1</code>) remain fixed—stripping peripheral anomaly signal on <em>screw</em> and <em>transistor</em>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 3 · Preprocessing Center-Crop Audit</span><span class="mono">07 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 8: AUDIT 2 THRESHOLD STABILITY -->
+      <section class="slide-slot" data-index="7">
+        <div class="grid-label"><span>Slide 8 · Audit 2: Thresholds</span><span>Part 3</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 3 · Methodological Audit 2 (RQ2)</div>
+              <h1 class="stitle">Validation Threshold Stability (Bootstrap B = 1,000) &amp; P90 vs. P95</h1>
+            </div>
+            <span class="slide-pill">n_val ∈ [42, 64] · Factory Cost</span>
+          </div>
+
+          <div class="body" style="gap:12px;">
+            <div class="fig-box" style="padding:8px 14px;">
+              <img src="../../results/figures/threshold_stability_p90_p95.png" alt="Threshold Stability P90 vs P95" style="max-height:224px;" />
+              <div class="fig-cap"><strong>Figure 4.</strong> <em>Left:</em> PatchCore per-category Recall &amp; FPR with 95% bootstrap CIs (<em>B</em> = 1,000). <em>Right:</em> Mean Recall vs. FPR trade-off across all 4 runs comparing <code>P90</code> against <code>P95</code>.</div>
+            </div>
+
+            <div class="grid-13" style="flex:1;align-items:stretch;">
+              <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="sec-h">Table 4. P90 vs. P95 Operating Trade-off &amp; P95 Recall Std <span class="sec-tag">p90_vs_p95_comparison.csv</span></div>
+                <table class="bt">
+                  <thead>
+                    <tr><th>Run / Scope</th><th>Rec P90</th><th>FPR P90</th><th>Rec P95</th><th>FPR P95</th><th>ΔRec (pp)</th><th>ΔFPR (pp)</th><th>σ(Rec P95, pp)</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>CAE (mean)</td><td>0.507</td><td>0.343</td><td>0.473</td><td>0.330</td><td>+3.36</td><td>+1.31</td><td>3.41</td></tr>
+                    <tr><td>OC-SVM (mean)</td><td>0.722</td><td>0.288</td><td>0.701</td><td>0.197</td><td>+2.13</td><td>+9.06</td><td>3.07</td></tr>
+                    <tr><td>PatchCore-R (mean)</td><td>0.845</td><td>0.170</td><td>0.797</td><td>0.090</td><td>+4.81</td><td>+8.00</td><td>7.27</td></tr>
+                    <tr class="hi"><td>PatchCore (mean)</td><td class="best">0.947</td><td>0.182</td><td>0.830</td><td>0.106</td><td class="ok">+11.77</td><td>+7.67</td><td>8.71</td></tr>
+                    <tr><td><em>PC: screw</em> (n=64)</td><td>0.782</td><td>0.073</td><td>0.504</td><td>0.024</td><td class="ok">+27.73</td><td>+4.88</td><td class="warn">20.19</td></tr>
+                    <tr><td><em>PC: transistor</em> (n=43)</td><td>1.000</td><td>0.083</td><td>0.700</td><td>0.067</td><td class="ok">+30.00</td><td>+1.67</td><td class="warn">20.10</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="panel-accent" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="sec-h">Calibration Shift &amp; Prevalence-Aware Cost</div>
+                <ul class="clean" style="font-size:12.1px;">
+                  <li><strong>Val-to-Test Calibration Shift:</strong> Nominal P80/P90/P95/P99 (20/10/5/1%) yield <strong>1.5–2.5×</strong> higher test FPR (29.4/18.2/10.6/2.5%; <em>carpet</em> hits 25% @ P95).</li>
+                  <li><strong>P95 Volatility &amp; P90 Trade-off:</strong> P95 yields σ = <strong>20.19 pp</strong> on <em>screw</em> &amp; <strong>20.10 pp</strong> on <em>transistor</em>; P95→P90 adds <strong>+11.77 pp</strong> Recall at <strong>+7.67 pp</strong> FPR.</li>
+                  <li><strong>Post-Hoc Cost Reversal (π, <em>r</em>=10):</strong> P80–P90 wins on defect-heavy test (π=69%), shifts to <strong>P92.5</strong> at π=5% (0.1752), and reverses to <strong>P99.5</strong> at π=1% (0.0510).</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 3 · Validation Threshold Stability &amp; Operating Cost</span><span class="mono">08 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 9: AUDIT 3 FEW-SHOT DIVERSITY -->
+      <section class="slide-slot" data-index="8">
+        <div class="grid-label"><span>Slide 9 · Audit 3: Few-Shot</span><span>Part 4</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 4 · Methodological Audit 3 (RQ3)</div>
+              <h1 class="stitle">Few-Shot Efficiency: Normal-Reference Diversity vs. Raw Patch Count</h1>
+            </div>
+            <span class="slide-pill">N ∈ {10..Full} · 7,840 Raw → 784 Coreset @ N=10</span>
+          </div>
+
+          <div class="body" style="gap:12px;">
+            <div class="fig-box" style="padding:8px 14px;">
+              <img src="../../results/figures/fewshot_category_degradation.png" alt="Few-shot category degradation and diversity" style="max-height:224px;" />
+              <div class="fig-cap"><strong>Figure 5.</strong> <em>Left:</em> Per-category PatchCore few-shot Image AUROC down to <em>N</em> = 10. <em>Right:</em> Full memory-bank 5-NN coverage radius vs. few-shot AUROC drop (<em>r</em><sub>eff</sub> = spectral effective rank).</div>
+            </div>
+
+            <div class="grid-13" style="flex:1;align-items:stretch;">
+              <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="sec-h">Table 5. PatchCore Few-Shot Drop &amp; Coreset Geometry <span class="sec-tag">fewshot_diversity_analysis.csv</span></div>
+                <table class="bt">
+                  <thead>
+                    <tr><th>Category</th><th>AUROC (N=10)</th><th>AUROC (Full)</th><th>Drop</th><th>PRO (N=10)</th><th>L2 Disp.</th><th>5-NN Rad.</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>bottle</td><td>0.9984</td><td>1.0000</td><td class="ok">0.0016</td><td>0.9241</td><td>9.36</td><td>5.25</td></tr>
+                    <tr><td>carpet</td><td>0.9354</td><td>0.9575</td><td>0.0221</td><td>0.9102</td><td>6.75</td><td>5.93</td></tr>
+                    <tr><td>leather</td><td>0.9956</td><td>0.9976</td><td class="ok">0.0020</td><td>0.9643</td><td>6.38</td><td>5.53</td></tr>
+                    <tr class="hi"><td>screw</td><td class="warn">0.5632</td><td>0.9324</td><td class="warn">0.3691</td><td>0.7428</td><td class="warn">10.85</td><td>6.97</td></tr>
+                    <tr><td>transistor</td><td>0.9038</td><td>0.9638</td><td>0.0600</td><td>0.8894</td><td>10.31</td><td class="warn">7.54</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="panel-navy" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="sec-h">Cross-Paradigm &amp; Diversity Findings (Consistent with H3)</div>
+                <ul class="clean" style="font-size:12.0px;">
+                  <li><strong>All 3 Paradigms @ <em>N</em>=10 vs. Full:</strong> PatchCore leads (0.9702→<strong>0.8793</strong>; PRO <strong>0.8862</strong>) ahead of OC-SVM (0.8046→0.8115, PCA≤9) &amp; CAE (0.6770→0.6126, 40-epoch step confounder).</li>
+                  <li><strong>Spatial Correlation:</strong> At <em>N</em>=10, <code>7,840</code> raw patches compress (10%) to <strong>784</strong> coreset entries; intra-image patches are correlated, not independent draws.</li>
+                  <li><strong>Local vs. Spectral Rank:</strong> Monochrome <em>screw</em> has lower linear rank (<em>r</em><sub>eff</sub>=49 &lt; <em>carpet</em> 59), yet high disp (<strong>10.85</strong>) &amp; sparse 5-NN (<strong>6.97</strong>) capture nonlinear 360° pose collapse (<strong>-0.3691</strong>).</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 4 · Few-Shot Reference Diversity Mechanism</span><span class="mono">09 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 10: REPRODUCIBILITY & ENGINEERING -->
+      <section class="slide-slot" data-index="9">
+        <div class="grid-label"><span>Slide 10 · Reproducibility</span><span>Part 4</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 4 · Engineering &amp; Reproducibility</div>
+              <h1 class="stitle">Config-Driven Architecture, Automated Testing &amp; 1-Click Reproduction</h1>
+            </div>
+            <span class="slide-pill">19 Pytest Cases · Colab T4 + GitHub</span>
+          </div>
+
+          <div class="body" style="gap:14px;">
+            <div class="grid-3">
+              <div class="panel">
+                <div class="sec-h">1. Shared Configs &amp; Core <code>src/</code></div>
+                <ul class="clean" style="font-size:12.3px;">
+                  <li><code>configs/protocol.yaml</code>: Single source of truth for categories, <code>256→224</code> transform, 80/20 split (<code>seed=42</code>), and P95 rule.</li>
+                  <li><code>configs/*.yaml</code> &amp; <code>experiments/</code>: Isolated method &amp; ablation configs (<code>few_shot.yaml</code>, <code>patchcore_refined.yaml</code>).</li>
+                  <li><code>src/methods/</code>: Unified <code>BaseAnomalyMethod</code> contract; <code>src/evaluation/</code> validates schemas and computes AUROC/PRO/CI.</li>
+                </ul>
+              </div>
+              <div class="panel">
+                <div class="sec-h">2. Automated Verification (<code>pytest</code>)</div>
+                <ul class="clean" style="font-size:12.3px;">
+                  <li><strong>19 Collected Tests:</strong> <strong>14 CPU unit &amp; smoke tests pass in ~36 s</strong> (&lt;200 MB RAM, no dataset required); 5 data tests run when full MVTec AD is present.</li>
+                  <li>Verifies normal-only splits, zero test leakage in <code>predictions.csv</code>, PRO region-weighting, mask crop-loss audit, bootstrap CI, and Gradio callbacks.</li>
+                  <li>Public repo: <code>github.com/KNV-DSEB/VISUAL-ANOMALY-INSPECTION</code> (zero hardcoded paths).</li>
+                </ul>
+              </div>
+              <div class="panel">
+                <div class="sec-h">3. Environment &amp; 1-Click Execution</div>
+                <ul class="clean" style="font-size:12.3px;">
+                  <li><strong>Google Colab T4 GPU:</strong> <code>notebooks/colab_runner.ipynb</code> runs full pipeline (Python 3.11, PyTorch, torchvision, scikit-learn, SciPy).</li>
+                  <li><strong>Single-Image CLI:</strong> <code>scripts/predict_single.py</code> exports verdict, heatmap &amp; contour mask.</li>
+                  <li><strong>HF Space Staging:</strong> <code>scripts/deploy_hf_space.py</code> bundles app, sample images, CSVs &amp; checkpoints cleanly.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="panel-navy" style="padding:13px 18px;">
+              <div class="sec-h">Minimal CLI Reproduction Sequence <span class="sec-tag">scripts/*.py</span></div>
+              <pre style="font-family:'JetBrains Mono',monospace;font-size:11.8px;line-height:1.5;color:#0f294a;background:#ffffff;border:1px solid #cbd5e1;border-radius:4px;padding:10px 14px;overflow:hidden;">python -m pytest -v                                                      # 14 CPU unit/smoke tests (~36s)
+python scripts/train_and_predict.py --method all --artifacts-dir artifacts
+python scripts/train_and_predict.py --method patchcore --config configs/experiments/patchcore_refined.yaml --run-name patchcore_refined
+python scripts/evaluate.py --artifacts-dir artifacts --results-dir results &amp;&amp; python scripts/run_sensitivity.py
+python scripts/audit_preprocessing_crop.py --download-masks-only &amp;&amp; python scripts/audit_threshold_stability.py &amp;&amp; python scripts/analyze_fewshot_diversity.py</pre>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 4 · Reproducibility &amp; Software Engineering</span><span class="mono">10 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 11: LIVE DEMO -->
+      <section class="slide-slot" data-index="10">
+        <div class="grid-label"><span>Slide 11 · Live Gradio Demo</span><span>Part 5</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 5 · Interactive QA Deployment (DM-01)</div>
+              <h1 class="stitle">Live Demo: 3-Tab Gradio Industrial Quality Inspection Dashboard</h1>
+            </div>
+            <span class="slide-pill">demo/app.py · Trained Checkpoints</span>
+          </div>
+
+          <div class="body" style="gap:16px;">
+            <div class="grid-3" style="flex:1;">
+              <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;border-top:3px solid var(--navy);">
+                <div>
+                  <div class="sec-h">Tab 1 · Live Quality Inspector <span class="sec-tag">Single Part</span></div>
+                  <ul class="clean" style="margin-top:6px;">
+                    <li>Upload any part or click bundled real MVTec AD samples (<code>demo/sample_images/</code>).</li>
+                    <li>Select category &amp; method (<code>patchcore</code>, <code>patchcore_refined</code>, <code>autoencoder</code>, <code>one_class</code>).</li>
+                    <li>Outputs PASS/REJECT verdict banner, score vs. <strong>Val P95 threshold margin</strong>, latency, defect contours, heatmap &amp; hotspot mask.</li>
+                  </ul>
+                </div>
+                <div class="step-chip" style="margin-bottom:0;"><strong>Control:</strong> Optional custom threshold slider &amp; heatmap opacity <code>α</code>.</div>
+              </div>
+
+              <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;border-top:3px solid var(--teal);background:#f0f9ff;">
+                <div>
+                  <div class="sec-h">Tab 2 · 3-Method Arena <span class="sec-tag">LIVE DEMO STEP 1</span></div>
+                  <ul class="clean" style="margin-top:6px;">
+                    <li>Runs <strong>PatchCore</strong>, <strong>Autoencoder</strong>, and <strong>One-Class SVM</strong> simultaneously on the exact same test image.</li>
+                    <li>Side-by-side table of scores, Val P95 thresholds, binary decisions, and latencies.</li>
+                    <li>Visual heatmap comparison (<code>224×224 RGB</code> vs <code>AE Error</code> vs <code>PatchCore Map</code>) exposes AE background noise vs PatchCore precision.</li>
+                  </ul>
+                </div>
+                <div class="step-chip" style="margin-bottom:0;background:#fff;"><strong>Demo Case:</strong> Inspect <em>screw</em> / <em>carpet</em> defect to show failure contrast live.</div>
+              </div>
+
+              <div class="panel" style="display:flex;flex-direction:column;justify-content:space-between;border-top:3px solid var(--teal);background:#f0f9ff;">
+                <div>
+                  <div class="sec-h">Tab 3 · Benchmark &amp; Cost Simulator <span class="sec-tag">LIVE DEMO STEP 2</span></div>
+                  <ul class="clean" style="margin-top:6px;">
+                    <li>Displays full Main Comparison &amp; Pixel Localization tables from <code>results/metrics/</code>.</li>
+                    <li>Interactive sliders for <strong>False-Alarm Cost (C<sub>FP</sub>)</strong> and <strong>Missed-Defect Cost (C<sub>FN</sub>)</strong> in USD.</li>
+                    <li>Dynamically computes optimal validation percentile (<code>P80–P99</code>), FPR, Recall, and expected dollar cost per part.</li>
+                  </ul>
+                </div>
+                <div class="step-chip" style="margin-bottom:0;background:#fff;"><strong>Demo Case:</strong> Slide <code>C_FN / C_FP</code> from 1× to 10× to watch optimal threshold shift <code>P90 → P80</code>.</div>
+              </div>
+            </div>
+
+            <div class="panel-navy" style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;">
+              <div style="font-size:13.5px;color:var(--navy);">
+                <strong>▶ Switching to Live Gradio Demo (~2 Minutes):</strong> Tab 2 (3-Method Arena on defective part) → Tab 3 (Factory Cost Simulator slider)
+              </div>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--teal);">python demo/app.py · HF Spaces Ready</span>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 5 · Live Gradio Industrial QA Dashboard</span><span class="mono">11 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 12: LIMITATIONS & CONCLUSION -->
+      <section class="slide-slot" data-index="11">
+        <div class="grid-label"><span>Slide 12 · Limitations &amp; Conclusion</span><span>Part 5</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Part 5 · Limitations, Future Work &amp; Conclusion</div>
+              <h1 class="stitle">Honest Limitations, Concrete Next Steps &amp; Key Takeaways</h1>
+            </div>
+            <span class="slide-pill">Q&amp;A Ready</span>
+          </div>
+
+          <div class="body" style="gap:14px;">
+            <div class="grid-2" style="flex:1;">
+              <div class="panel" style="border-left:3.5px solid var(--crimson);">
+                <div class="sec-h">4 Methodological Limitations <span class="sec-tag">IEEE Section VI-B</span></div>
+                <ul class="clean" style="gap:7px;">
+                  <li><strong>1. Single-Seed &amp; CAE Step Confounder:</strong> Sensitivity curves (<em>N</em> = 10..100) used <code>seed=42</code>; fixed 40-epoch CAE ran 40 steps @ <em>N</em>=10 vs. 440–640 @ full.</li>
+                  <li><strong>2. Observational Diversity Proxy &amp; 784-Patch Cap:</strong> Diversity was not directly intervened upon, coreset radii came from full banks, and 0.10 subsampling kept 784 patches at <em>N</em> = 10.</li>
+                  <li><strong>3. Unablated Crop, Val Pool &amp; PatchCore Gaps:</strong> Few-shot used 42–64 val images (for AUROC/PRO); crop audit (10.67%) lacked crop vs. no-crop metrics; Roth et al. diffs not ablated individually.</li>
+                  <li><strong>4. Baseline Capacity &amp; Rotation Non-Equivariance:</strong> CAE has a wide 6:1 bottleneck without SSIM, OC-SVM lacks localization, and P95 shows ~20 pp Recall std + 1.5–2.5× test FPR shift.</li>
+                </ul>
+              </div>
+
+              <div class="panel-accent">
+                <div class="sec-h">4 Concrete Future Directions <span class="sec-tag">IEEE Section VI-B</span></div>
+                <ul class="clean" style="gap:8px;">
+                  <li><strong>1. Multi-Seed, Matched Steps &amp; Diversity Interventions:</strong> Run ≥5 seeds, equalize CAE gradient steps, and test image-level <em>k</em>-center selection + rotation aug on <em>screw</em>.</li>
+                  <li><strong>2. Padding &amp; 1,024-d PatchCore Ablations:</strong> Benchmark aspect-preserving padding vs. center-crop and isolate <em>D</em>=384 vs. 1,024-d bank differences.</li>
+                  <li><strong>3. EVT / Conformal Calibration:</strong> Close the 1.5–2.5× validation-to-test FPR calibration gap under finite normal pools.</li>
+                  <li><strong>4. Full 15-Category &amp; Modern Baselines:</strong> Extend to all 15 MVTec AD classes and VisA alongside reverse distillation and WinCLIP.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="panel-navy" style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;">
+              <div style="font-size:12.6px;line-height:1.4;color:#0f172a;">
+                <strong>Conclusion:</strong> Under zero test leakage, <strong>PatchCore (0.9702 AUROC, 0.9291 PRO; 0.8793 @ N=10)</strong> leads across regimes—while our audits highlight <strong>crop truncation</strong>, <strong>prevalence-dependent thresholds (π, <em>r</em>)</strong>, and consistency with <strong>normal pose coverage</strong>.
+              </div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--navy);white-space:nowrap;padding-left:18px;">Thank You · Q&amp;A</div>
+            </div>
+          </div>
+
+          <div class="foot"><span>Part 5 · Limitations, Future Work &amp; Conclusion</span><span class="mono">12 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 13: BACKUP 1 — DEFECT BREAKDOWN -->
+      <section class="slide-slot" data-index="12">
+        <div class="grid-label"><span>Slide 13 · Backup 1: Defect Breakdown</span><span>Backup</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Backup Slide 1 · Q&amp;A Reference</div>
+              <h1 class="stitle">PatchCore Per-Defect-Type Recall &amp; Normal FPR Breakdown (Val P95)</h1>
+            </div>
+            <span class="slide-pill">patchcore_defect_breakdown.csv</span>
+          </div>
+
+          <div class="body">
+            <div class="grid-2" style="align-items:start;">
+              <table class="bt" style="font-size:11.5px;">
+                <thead><tr><th>Category / Defect Type</th><th>N</th><th>Flagged</th><th>Rate (Recall / FPR)</th></tr></thead>
+                <tbody>
+                  <tr class="subhead"><td colspan="4">bottle (Img AUROC 1.0000 · Thr 5.709)</td></tr>
+                  <tr><td>broken_large / small / contam.</td><td>20 / 22 / 21</td><td>20 / 22 / 21</td><td class="ok">100.0% / 100.0% / 100.0%</td></tr>
+                  <tr><td>good (Normal FPR)</td><td>20</td><td>0</td><td class="ok">0.0% FPR</td></tr>
+                  <tr class="subhead"><td colspan="4">carpet (Img AUROC 0.9575 · Thr 7.210)</td></tr>
+                  <tr><td>color / cut</td><td>19 / 17</td><td>18 / 17</td><td>94.7% / 100.0%</td></tr>
+                  <tr><td>hole / metal_contam. / thread</td><td>17 / 17 / 19</td><td>16 / 16 / 17</td><td>94.1% / 94.1% / 89.5%</td></tr>
+                  <tr><td>good (Normal FPR)</td><td>28</td><td>7</td><td class="warn">25.0% FPR</td></tr>
+                  <tr class="subhead"><td colspan="4">leather (Img AUROC 0.9976 · Thr 7.206)</td></tr>
+                  <tr><td>color / cut / fold / glue / poke</td><td>92 total</td><td>92</td><td class="ok">100.0% (all 5 types)</td></tr>
+                  <tr><td>good (Normal FPR)</td><td>32</td><td>6</td><td>18.8% FPR</td></tr>
+                </tbody>
+              </table>
+
+              <table class="bt" style="font-size:11.5px;">
+                <thead><tr><th>Category / Defect Type</th><th>N</th><th>Flagged</th><th>Rate (Recall / FPR)</th></tr></thead>
+                <tbody>
+                  <tr class="subhead"><td colspan="4">screw (Img AUROC 0.9324 · Thr 7.751)</td></tr>
+                  <tr><td>manipulated_front</td><td>24</td><td>14</td><td>58.3%</td></tr>
+                  <tr><td>scratch_head</td><td>24</td><td>11</td><td class="warn">45.8%</td></tr>
+                  <tr><td>scratch_neck</td><td>25</td><td>19</td><td>76.0%</td></tr>
+                  <tr><td>thread_side</td><td>23</td><td>3</td><td class="warn">13.0% (hardest)</td></tr>
+                  <tr><td>thread_top</td><td>23</td><td>13</td><td>56.5%</td></tr>
+                  <tr><td>good (Normal FPR)</td><td>41</td><td>1</td><td class="ok">2.4% FPR</td></tr>
+                  <tr class="subhead"><td colspan="4">transistor (Img AUROC 0.9638 · Thr 8.955)</td></tr>
+                  <tr><td>bent_lead / damaged_case / misplaced</td><td>10 / 10 / 10</td><td>7 / 8 / 9</td><td>70.0% / 80.0% / 90.0%</td></tr>
+                  <tr><td>cut_lead</td><td>10</td><td>4</td><td class="warn">40.0%</td></tr>
+                  <tr><td>good (Normal FPR)</td><td>60</td><td>4</td><td>6.7% FPR</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="foot"><span>Backup 1 · Why P95 depresses Recall on screw/thread_side &amp; transistor/cut_lead despite high AUROC</span><span class="mono">13 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 14: BACKUP 2 — SENSITIVITY & COST CURVES -->
+      <section class="slide-slot" data-index="13">
+        <div class="grid-label"><span>Slide 14 · Backup 2: Sensitivity &amp; Cost</span><span>Backup</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Backup Slide 2 · Q&amp;A Reference</div>
+              <h1 class="stitle">Aggregate Few-Shot Sensitivity &amp; Asymmetric Factory Cost Curves (I-01)</h1>
+            </div>
+            <span class="slide-pill">sample_sensitivity.csv · false_alarm_cost.csv</span>
+          </div>
+
+          <div class="body" style="gap:12px;">
+            <div class="grid-2">
+              <div class="fig-box">
+                <img src="../../results/figures/sample_sensitivity_curve.png" alt="Sample Sensitivity Curve" style="max-height:215px;" />
+                <div class="fig-cap"><strong>Figure B1.</strong> Cross-paradigm curves across <em>N</em> ∈ {10..Full} (CAE, OC-SVM, PatchCore): PatchCore leads at every <em>N</em> (0.8793 AUROC / 0.8862 PRO @ <em>N</em>=10).</div>
+              </div>
+              <div class="fig-box">
+                <img src="../../results/figures/false_alarm_cost_patchcore.png" alt="False Alarm Cost Curve" style="max-height:215px;" />
+                <div class="fig-cap"><strong>Figure B2.</strong> Expected inspection cost on PatchCore across validation percentiles (<code>P80</code>–<code>P99</code>) under <em>C</em><sub>FN</sub>/<em>C</em><sub>FP</sub> ∈ {1, 5, 10}.</div>
+              </div>
+            </div>
+
+            <div class="panel" style="padding:10px 14px;">
+              <table class="bt" style="font-size:11.3px;">
+                <thead>
+                  <tr><th>Percentile</th><th>FPR ↓</th><th>Recall ↑</th><th>Mean F1 ↑</th><th>Test π=69% (1×)</th><th>Test π=69% (5×)</th><th>Test π=69% (10×)</th><th>Factory π=5% (10×)</th><th>Factory π=1% (10×)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>P80.0</td><td>29.35%</td><td class="best">95.80%</td><td>0.9152</td><td>0.1155</td><td class="best">0.2410</td><td class="best">0.3979</td><td>0.2998</td><td>0.2948</td></tr>
+                  <tr><td>P85.0</td><td>24.58%</td><td>95.40%</td><td>0.9229</td><td>0.1044</td><td>0.2417</td><td>0.4134</td><td>0.2565</td><td>0.2479</td></tr>
+                  <tr class="hi"><td>P90.0 (Best F1)</td><td>18.24%</td><td>94.73%</td><td class="best">0.9332</td><td class="best">0.0904</td><td>0.2478</td><td>0.4445</td><td>0.1996</td><td>0.1858</td></tr>
+                  <tr><td>P92.5</td><td>13.65%</td><td>90.88%</td><td>0.9191</td><td>0.0998</td><td>0.3441</td><td>0.6496</td><td class="best">0.1752</td><td>0.1442</td></tr>
+                  <tr><td>P95.0 (Baseline)</td><td>10.57%</td><td>82.96%</td><td>0.8692</td><td>0.1372</td><td>0.5624</td><td>1.0939</td><td>0.1856</td><td>0.1217</td></tr>
+                  <tr><td>P97.5</td><td>6.74%</td><td>73.19%</td><td>0.7914</td><td>0.1844</td><td>0.8459</td><td>1.6728</td><td>0.1981</td><td>0.0935</td></tr>
+                  <tr><td>P99.0</td><td>2.54%</td><td>69.06%</td><td>0.7516</td><td>0.1998</td><td>0.9636</td><td>1.9184</td><td>0.1788</td><td>0.0561</td></tr>
+                  <tr><td>P99.5</td><td class="best">1.92%</td><td>67.95%</td><td>0.7428</td><td>0.2048</td><td>0.9949</td><td>1.9825</td><td>0.1785</td><td class="best">0.0510</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="foot"><span>Backup 2 · Mean Sample Sensitivity &amp; Cost Trade-off Table</span><span class="mono">14 / 15</span></div>
+        </div></div></div>
+      </section>
+
+      <!-- SLIDE 15: BACKUP 3 — MORE GALLERIES -->
+      <section class="slide-slot" data-index="14">
+        <div class="grid-label"><span>Slide 15 · Backup 3: More Galleries</span><span>Backup</span></div>
+        <div class="grid-scaler"><div class="slide-frame"><div class="slide">
+          <div class="top-rule">
+            <div>
+              <div class="kicker">Backup Slide 3 · Q&amp;A Reference</div>
+              <h1 class="stitle">Additional Qualitative Localization Galleries: Carpet &amp; Transistor</h1>
+            </div>
+            <span class="slide-pill">Input | GT | AE | PatchCore</span>
+          </div>
+
+          <div class="body">
+            <div class="grid-2" style="flex:1;align-items:stretch;">
+              <div class="fig-box" style="justify-content:space-between;">
+                <img src="../../results/figures/gallery_carpet.png" alt="Carpet Localization Gallery" style="max-height:440px;width:auto;max-width:100%;" />
+                <div class="fig-cap"><strong>Carpet (Texture):</strong> AE Pixel PRO = <strong>0.320</strong> (woven fibers flood error map) vs. PatchCore Pixel PRO = <strong>0.909</strong> (cleanly isolates color/cut/hole anomalies).</div>
+              </div>
+              <div class="fig-box" style="justify-content:space-between;">
+                <img src="../../results/figures/gallery_transistor.png" alt="Transistor Localization Gallery" style="max-height:440px;width:auto;max-width:100%;" />
+                <div class="fig-cap"><strong>Transistor (Structure):</strong> AE Pixel PRO = <strong>0.480</strong> vs. PatchCore Pixel PRO = <strong>0.937</strong> (detects bent/cut leads and misplaced components). Also: <em>bottle</em> PRO 0.920, <em>leather</em> PRO 0.965.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="foot"><span>Backup 3 · Qualitative Defect Localization Across Textures &amp; Electronics</span><span class="mono">15 / 15</span></div>
+        </div></div></div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const deck = document.getElementById("deck");
+      const slots = Array.from(document.querySelectorAll(".slide-slot"));
+      const partBtns = Array.from(document.querySelectorAll(".part-btn"));
+      const counter = document.getElementById("counter");
+      const btnPrev = document.getElementById("btnPrev");
+      const btnNext = document.getElementById("btnNext");
+      const btnGrid = document.getElementById("btnGrid");
+      const btnFs = document.getElementById("btnFs");
+      const btnPdf = document.getElementById("btnPdf");
+
+      let currentIndex = 0;
+      let gridMode = false;
+
+      function updateView() {
+        deck.classList.toggle("grid-mode", gridMode);
+        btnGrid.classList.toggle("active", gridMode);
+        btnGrid.textContent = gridMode ? "Single Slide (G)" : "Grid (G)";
+
+        slots.forEach((slot, idx) => {
+          slot.classList.toggle("active", !gridMode && idx === currentIndex);
+          slot.classList.toggle("current", idx === currentIndex);
+        });
+
+        partBtns.forEach((btn) => {
+          const [start, end] = btn.dataset.range.split("-").map(Number);
+          btn.classList.toggle("active", !gridMode && currentIndex >= start && currentIndex <= end);
+        });
+
+        counter.textContent = `${currentIndex + 1} / ${slots.length}`;
+        rescale();
+      }
+
+      function rescale() {
+        const frames = document.querySelectorAll(".slide-frame");
+        if (gridMode) {
+          frames.forEach((frame) => {
+            const box = frame.closest(".grid-scaler");
+            if (!box) return;
+            const scale = Math.min(box.clientWidth / 1280, box.clientHeight / 720, 1);
+            frame.style.transform = `scale(${scale})`;
+          });
+        } else {
+          const stage = document.querySelector(".stage");
+          const sw = stage.clientWidth - 32;
+          const sh = stage.clientHeight - 32;
+          const scale = Math.min(sw / 1280, sh / 720, 1.25);
+          frames.forEach((frame) => {
+            frame.style.transform = `scale(${scale})`;
+          });
+        }
+      }
+
+      function goTo(idx) {
+        currentIndex = Math.max(0, Math.min(slots.length - 1, idx));
+        gridMode = false;
+        updateView();
+      }
+
+      partBtns.forEach((btn) => btn.addEventListener("click", () => goTo(Number(btn.dataset.slide))));
+      slots.forEach((slot) => slot.addEventListener("click", () => { if (gridMode) goTo(Number(slot.dataset.index)); }));
+      btnPrev.addEventListener("click", () => goTo((currentIndex - 1 + slots.length) % slots.length));
+      btnNext.addEventListener("click", () => goTo((currentIndex + 1) % slots.length));
+      btnGrid.addEventListener("click", () => { gridMode = !gridMode; updateView(); });
+      btnPdf.addEventListener("click", () => { gridMode = false; updateView(); setTimeout(() => window.print(), 80); });
+      btnFs.addEventListener("click", () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          goTo((currentIndex + 1) % slots.length);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          goTo((currentIndex - 1 + slots.length) % slots.length);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goTo(0);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goTo(slots.length - 1);
+        } else if (e.key.toLowerCase() === "g") {
+          gridMode = !gridMode;
+          updateView();
+        } else if (e.key.toLowerCase() === "f") {
+          btnFs.click();
+        } else if (e.key.toLowerCase() === "t") {
+          document.body.classList.toggle("hide-toolbar");
+          setTimeout(rescale, 220);
+        }
+      });
+
+      window.addEventListener("resize", rescale);
+      updateView();
+    })();
+  </script>
+</body>
+</html>
